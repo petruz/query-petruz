@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Play, Save, MessageSquare, PanelTopClose, PanelTopOpen } from 'lucide-react';
+import { Play, Save, MessageSquare, PanelTopClose, PanelTopOpen, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import MenuBar from './MenuBar';
 import MarkdownComment from './MarkdownComment';
 import { isMac } from '../services/queryPetruzApi';
+import { MOD_LABEL } from '../hooks/useHotkeys';
 import lsdbDarkLogo from '../assets/lsdb_dark.png';
 import lsdbLightLogo from '../assets/lsdb_light.png';
 
@@ -24,6 +25,9 @@ const TitleBar = ({
     onSave,
     isEditorVisible,
     onToggleEditor,
+    isSidebarVisible,
+    onToggleSidebar,
+    onOpenPalette,
     onExecute,
     canExecute,
 }) => {
@@ -49,6 +53,14 @@ const TitleBar = ({
                     <MenuBar {...menuProps} />
                 </div>
             )}
+
+            <button
+                onClick={onToggleSidebar}
+                className="p-1.5 rounded text-fg-muted hover:text-fg hover:bg-surface-hover transition-colors"
+                title={`${isSidebarVisible ? 'Hide' : 'Show'} Sidebar (${MOD_LABEL}B)`}
+            >
+                {isSidebarVisible ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+            </button>
 
             <div className="h-4 w-px bg-line" />
 
@@ -86,7 +98,18 @@ const TitleBar = ({
                 )}
             </div>
 
-            <div className="flex-1" />
+            <div className="flex-1 flex justify-center min-w-0 px-2">
+                <button
+                    onClick={onOpenPalette}
+                    className="flex items-center gap-2 h-7 w-full max-w-[340px] px-2.5 rounded bg-surface-0 border border-line text-fg-faint hover:text-fg-muted hover:border-line-strong transition-colors"
+                    title={`Command Palette (${MOD_LABEL}K)`}
+                >
+                    <Search size={13} className="flex-shrink-0" />
+                    <span className="text-[12px] truncate">Search queries and commands</span>
+                    <span className="flex-1" />
+                    <kbd className="text-[11px] font-sans">{MOD_LABEL}K</kbd>
+                </button>
+            </div>
 
             <button
                 onClick={onToggleEditor}
@@ -100,7 +123,7 @@ const TitleBar = ({
                 onClick={onExecute}
                 disabled={!canExecute}
                 className="flex items-center gap-1.5 h-7 px-3 rounded bg-accent hover:bg-accent-hover disabled:bg-surface-hover disabled:text-fg-faint text-accent-fg text-[13px] font-medium transition-colors shadow-sm"
-                title="Execute"
+                title={`Execute (${MOD_LABEL}↵)`}
             >
                 <Play size={13} className="fill-current" />
                 Execute

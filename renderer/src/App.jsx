@@ -12,7 +12,12 @@ import AboutModal from './components/AboutModal';
 import SettingsModal from './components/SettingsModal';
 import ChartConfigModal from './components/ChartConfigModal';
 import ChartView from './components/ChartView';
-import { Search, BarChart3, Table } from 'lucide-react';
+import CommandPalette from './components/CommandPalette';
+import Splitter from './components/Splitter';
+import {
+    Search, BarChart3, Table, Play, Save, PanelLeft, PanelTop, Filter, Plug, FileUp, FolderOpen,
+    FolderDown, Upload, Download, SunMoon, Settings, Info, FileText, Database,
+} from 'lucide-react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useTheme } from './context/ThemeContext';
 import { useLayout } from './hooks/useLayout';
@@ -20,6 +25,7 @@ import { useModals } from './hooks/useModals';
 import { useConnections } from './hooks/useConnections';
 import { useQueryExecution } from './hooks/useQueryExecution';
 import { useQueryTree } from './hooks/useQueryTree';
+import { useHotkeys, MOD_LABEL } from './hooks/useHotkeys';
 import { queryPetruzApi, desktopShell } from './services/queryPetruzApi';
 
 function App() {
@@ -39,6 +45,8 @@ function App() {
     const [chartConfigModal, setChartConfigModal] = React.useState(false);
     const [commentModalQuery, setCommentModalQuery] = React.useState(null);
     const [visibleRowCount, setVisibleRowCount] = useState(null);
+    const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+    const filterInputRef = useRef(null);
     const [settings, setSettings] = React.useState(() => {
         return {
             normalizeExportFileName: localStorage.getItem('qm_normalize_export_filename') === 'true',
@@ -177,6 +185,91 @@ function App() {
     const totalRows = queryExecution.results?.rows?.length ?? 0;
     const isFiltering = queryExecution.filterText.trim() !== '';
     const isDirty = Boolean(queryTree.selectedQuery) && queryExecution.sql !== (queryTree.selectedQuery.query || '');
+    const canExecute = !queryExecution.loading && Boolean(queryExecution.sql);
+
+    const executeIfReady = () => {
+        if (canExecute) queryExecution.handleExecute();
+    };
+
+    const focusResultsFilter = () => {
+        filterInputRef.current?.focus();
+        filterInputRef.current?.select();
+    };
+
+    const isAnyModalOpen = Boolean(
+        modals.modal || modals.connectionModal || modals.aboutModal || modals.settingsModal || commentModalQuery || chartConfigModal
+    );
+
+    // Keyboard shortcuts (Cmd on macOS, Ctrl elsewhere)
+    useHotkeys({
+        k: () => { if (!isAnyModalOpen) setIsPaletteOpen((open) => !open); },
+        enter: () => { if (!isAnyModalOpen && !isPaletteOpen) executeIfReady(); },
+        s: () => { if (!isAnyModalOpen && !isPaletteOpen && isDirty) handleSaveQuery(); },
+        b: () => { if (!isAnyModalOpen && !isPaletteOpen) layout.toggleSidebar(); },
+        f: () => { if (!isAnyModalOpen && !isPaletteOpen) focusResultsFilter(); },
+    });
+
+    // Extra native-menu actions (macOS) for the shortcut-driven commands
+    const shortcutActionsRef = useRef({});
+    shortcutActionsRef.current = {
+        'execute': executeIfReady,
+        'save-query': () => { if (isDirty) handleSaveQuery(); },
+        'command-palette': () => setIsPaletteOpen(true),
+        'toggle-sidebar': layout.toggleSidebar,
+        'toggle-editor': layout.toggleEditor,
+        'focus-filter': focusResultsFilter,
+    };
+    useEffect(() => desktopShell.onMenuAction((action) => shortcutActionsRef.current[action]?.()), []);
+
+    // Command palette entries: commands, saved queries (with folder path), connections
+    const paletteItems = React.useMemo(() => {
+        if (!isPaletteOpen) return [];
+        const otherTheme = theme === 'light' ? 'dark' : 'light';
+        const commands = [
+            { id: 'cmd:execute', label: 'Execute query', icon: Play, shortcut: `${MOD_LABEL}↵`, run: executeIfReady },
+            { id: 'cmd:save', label: 'Save query changes', icon: Save, shortcut: `${MOD_LABEL}S`, run: handleSaveQuery },
+            { id: 'cmd:filter', label: 'Filter results', icon: Filter, shortcut: `${MOD_LABEL}F`, run: focusResultsFilter },
+            { id: 'cmd:sidebar', label: layout.isSidebarVisible ? 'Hide sidebar' : 'Show sidebar', icon: PanelLeft, shortcut: `${MOD_LABEL}B`, run: layout.toggleSidebar },
+            { id: 'cmd:editor', label: layout.isEditorVisible ? 'Hide editor' : 'Show editor', icon: PanelTop, run: layout.toggleEditor },
+            { id: 'cmd:new-connection', label: 'New connection', icon: Plug, run: handleNewConnection },
+            { id: 'cmd:import-driver', label: 'Import JDBC driver', icon: FileUp, run: handleImportDriver },
+            { id: 'cmd:open-library', label: 'Open library', icon: FolderOpen, run: queryTree.handleOpenLibrary },
+            { id: 'cmd:save-library', label: 'Save library', icon: FolderDown, run: queryTree.handleSaveLibrary },
+            { id: 'cmd:load-connections', label: 'Load connections', icon: Upload, run: connections.handleLoadConnectionsFromFile },
+            { id: 'cmd:save-connections', label: 'Save connections', icon: Download, run: connections.handleSaveConnectionsToFile },
+            { id: 'cmd:theme', label: `Switch to ${otherTheme} theme`, icon: SunMoon, run: () => switchTheme(otherTheme) },
+            { id: 'cmd:settings', label: 'Settings', icon: Settings, run: () => modals.setSettingsModal(true) },
+            { id: 'cmd:about', label: 'About l.s.d.b', icon: Info, run: () => modals.setAboutModal(true) },
+        ].map((c) => ({ ...c, group: 'Commands' }));
+
+        const queries = [];
+        const walk = (nodes, path) => {
+            for (const node of nodes || []) {
+                if (node.type === 'FOLDER') walk(node.children, [...path, node.name]);
+                else queries.push({
+                    id: `query:${node.id}`,
+                    group: 'Queries',
+                    label: node.name,
+                    hint: path.join(' / '),
+                    icon: FileText,
+                    run: () => queryTree.handleSelectQuery(node),
+                });
+            }
+        };
+        walk(queryTree.treeData, []);
+
+        const connectionItems = connections.connections.map((conn) => ({
+            id: `connection:${conn.id}`,
+            group: 'Connections',
+            label: conn.name,
+            hint: conn.id === connections.activeConnectionId ? 'active · reconnect' : 'connect',
+            icon: Database,
+            run: () => handleConnectionChange(conn.id),
+        }));
+
+        return [...commands, ...queries, ...connectionItems];
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isPaletteOpen]);
 
     return (
         <DndContext sensors={queryTree.sensors} onDragStart={queryTree.handleDragStart} onDragEnd={queryTree.handleDragEnd}>
@@ -190,13 +283,17 @@ function App() {
                     isDirty={isDirty}
                     onSave={handleSaveQuery}
                     isEditorVisible={layout.isEditorVisible}
-                    onToggleEditor={() => layout.setIsEditorVisible(!layout.isEditorVisible)}
+                    onToggleEditor={layout.toggleEditor}
+                    isSidebarVisible={layout.isSidebarVisible}
+                    onToggleSidebar={layout.toggleSidebar}
+                    onOpenPalette={() => setIsPaletteOpen(true)}
                     onExecute={queryExecution.handleExecute}
-                    canExecute={!queryExecution.loading && Boolean(queryExecution.sql)}
+                    canExecute={canExecute}
                 />
 
                 <div className="flex flex-1 overflow-hidden">
                     {/* Sidebar */}
+                    {layout.isSidebarVisible && (
                     <div
                         className="flex flex-col border-r border-ui-border relative flex-shrink-0"
                         style={{ width: layout.sidebarWidth }}
@@ -216,12 +313,14 @@ function App() {
                             onReconnect={handleReconnect}
                         />
 
-                        {/* Sidebar Resizer Handle */}
-                        <div
-                            className="absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-ui-resize-handle transition-colors z-10"
+                        <Splitter
+                            edge="right"
+                            active={layout.activeSplitter === 'sidebar'}
                             onMouseDown={layout.startResizingSidebar}
+                            onDoubleClick={layout.resetSidebarWidth}
                         />
                     </div>
+                    )}
 
                     {/* Main Content */}
                     <div className="flex-1 flex flex-col min-w-0 h-full">
@@ -234,10 +333,11 @@ function App() {
                                 <div className="flex-1 relative overflow-hidden">
                                     <QueryEditor value={queryExecution.sql} onChange={queryExecution.setSql} />
                                 </div>
-                                {/* Editor Resizer Handle */}
-                                <div
-                                    className="absolute bottom-0 left-0 w-full h-1 cursor-row-resize hover:bg-ui-resize-handle transition-colors z-10"
+                                <Splitter
+                                    edge="bottom"
+                                    active={layout.activeSplitter === 'editor'}
                                     onMouseDown={layout.startResizingEditor}
+                                    onDoubleClick={layout.resetEditorHeight}
                                 />
                             </div>
                         )}
@@ -249,8 +349,9 @@ function App() {
                                 <div className="relative">
                                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-faint pointer-events-none" size={13} />
                                     <input
+                                        ref={filterInputRef}
                                         type="text"
-                                        placeholder="Filter results..."
+                                        placeholder={`Filter results... (${MOD_LABEL}F)`}
                                         value={queryExecution.filterText}
                                         onChange={(e) => queryExecution.setFilterText(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === 'Escape') queryExecution.setFilterText(''); }}
@@ -317,10 +418,11 @@ function App() {
                                 className="relative bg-ui-bg-secondary border-t border-ui-border flex-shrink-0"
                                 style={{ height: layout.footerHeight }}
                             >
-                                {/* Footer Resizer Handle */}
-                                <div
-                                    className="absolute top-0 left-0 w-full h-1 cursor-row-resize hover:bg-ui-resize-handle transition-colors z-10"
+                                <Splitter
+                                    edge="top"
+                                    active={layout.activeSplitter === 'footer'}
                                     onMouseDown={layout.startResizingFooter}
+                                    onDoubleClick={layout.resetFooterHeight}
                                 />
                                 <StatusFooter
                                     executionTime={queryExecution.results?.executionTimeMs}
@@ -337,6 +439,10 @@ function App() {
                         </div>
                     </div>
                 </div>
+
+                {isPaletteOpen && (
+                    <CommandPalette items={paletteItems} onClose={() => setIsPaletteOpen(false)} />
+                )}
 
                 {/* Modals & Menus */}
                 {modals.contextMenu && (

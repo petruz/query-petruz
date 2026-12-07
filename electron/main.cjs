@@ -114,6 +114,8 @@ function sendMenuAction(action) {
 // renderer, which maps it onto the same handlers used by the in-app menu bar.
 function buildMacMenu() {
     const item = (label, action, extra = {}) => ({ label, click: () => sendMenuAction(action), ...extra });
+    // Shortcut shown in the menu but handled by the renderer (works inside the SQL editor too)
+    const shortcut = (label, action, accelerator) => item(label, action, { accelerator, registerAccelerator: false });
     const themeItem = (label, theme) => ({
         label,
         type: 'radio',
@@ -140,6 +142,9 @@ function buildMacMenu() {
         {
             label: 'File',
             submenu: [
+                shortcut('Execute Query', 'execute', 'Cmd+Return'),
+                shortcut('Save Query', 'save-query', 'Cmd+S'),
+                { type: 'separator' },
                 item('Open Library…', 'open-library'),
                 item('Save Library…', 'save-library'),
                 { type: 'separator' },
@@ -160,6 +165,12 @@ function buildMacMenu() {
         {
             label: 'View',
             submenu: [
+                shortcut('Command Palette…', 'command-palette', 'Cmd+K'),
+                shortcut('Filter Results', 'focus-filter', 'Cmd+F'),
+                { type: 'separator' },
+                shortcut('Toggle Sidebar', 'toggle-sidebar', 'Cmd+B'),
+                item('Toggle Editor', 'toggle-editor'),
+                { type: 'separator' },
                 { label: 'Theme', submenu: [themeItem('Dark', 'dark'), themeItem('Light', 'light')] },
                 { type: 'separator' },
                 { role: 'reload' },
