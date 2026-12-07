@@ -28,10 +28,10 @@ const markdownComponents = {
     hr: () => <hr className="border-line-strong my-1.5" />
 };
 
-const MarkdownComment = ({ content, className = '' }) => {
+const MarkdownComment = ({ content, className = '', textSize = 'text-xs' }) => {
     if (!content) return null;
     return (
-        <div className={`font-normal text-xs text-fg ${className}`}>
+        <div className={`font-normal ${textSize} text-fg ${className}`}>
             <ReactMarkdown components={markdownComponents}>
                 {content}
             </ReactMarkdown>

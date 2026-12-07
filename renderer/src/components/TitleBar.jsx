@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { Play, Save, MessageSquare, PanelTopClose, PanelTopOpen, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import React from 'react';
+import { Play, PanelTopClose, PanelTopOpen, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import MenuBar from './MenuBar';
-import MarkdownComment from './MarkdownComment';
 import { isMac } from '../services/queryPetruzApi';
 import { MOD_LABEL } from '../hooks/useHotkeys';
 import lsdbDarkLogo from '../assets/lsdb_dark.png';
@@ -20,10 +19,6 @@ const WINDOW_CONTROLS_OVERLAY_WIDTH = 140;
 const TitleBar = ({
     theme,
     menuProps,
-    queryName,
-    comment,
-    isDirty,
-    onSave,
     isEditorVisible,
     onToggleEditor,
     isSidebarVisible,
@@ -32,8 +27,6 @@ const TitleBar = ({
     onExecute,
     canExecute,
 }) => {
-    const [isCommentPreviewVisible, setIsCommentPreviewVisible] = useState(false);
-
     return (
         <div
             className="app-drag h-10 flex-shrink-0 flex items-center gap-3 bg-surface-1 border-b border-line select-none"
@@ -62,42 +55,6 @@ const TitleBar = ({
             >
                 {isSidebarVisible ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
             </button>
-
-            <div className="h-4 w-px bg-line" />
-
-            {/* Current query */}
-            <div className="flex items-center gap-1.5 min-w-0">
-                <div
-                    className="relative inline-flex items-center gap-1.5 min-w-0 cursor-default app-no-drag"
-                    onMouseEnter={() => setIsCommentPreviewVisible(Boolean(comment))}
-                    onMouseLeave={() => setIsCommentPreviewVisible(false)}
-                >
-                    <span className={`text-[13px] font-medium truncate max-w-[360px] ${queryName ? 'text-fg' : 'text-fg-faint'}`}>
-                        {queryName || 'No query selected'}
-                    </span>
-                    {isDirty && <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" title="Unsaved changes" />}
-                    {Boolean(comment) && (
-                        <MessageSquare size={13} className="text-fg-faint hover:text-fg-muted flex-shrink-0" />
-                    )}
-                    {isCommentPreviewVisible && comment && (
-                        <div className="absolute left-0 top-full mt-2 w-96 max-w-[80vw] bg-surface-2 border border-line-strong text-fg text-xs rounded-lg py-2.5 px-3.5 z-50 shadow-2xl shadow-black/40 pointer-events-none">
-                            <div className="text-[11px] font-medium text-fg-muted mb-1.5 pb-1 border-b border-line">
-                                Query Comment
-                            </div>
-                            <MarkdownComment content={comment} />
-                        </div>
-                    )}
-                </div>
-                {isDirty && (
-                    <button
-                        onClick={onSave}
-                        className="p-1 rounded text-fg-muted hover:text-fg hover:bg-surface-hover transition-colors"
-                        title="Save Query Change"
-                    >
-                        <Save size={14} />
-                    </button>
-                )}
-            </div>
 
             <div className="flex-1 flex justify-center min-w-0 px-2">
                 <button

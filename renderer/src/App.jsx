@@ -14,6 +14,8 @@ import ChartConfigModal from './components/ChartConfigModal';
 import ChartView from './components/ChartView';
 import CommandPalette from './components/CommandPalette';
 import Splitter from './components/Splitter';
+import QueryHeader from './components/QueryHeader';
+import CommentPanel from './components/CommentPanel';
 import {
     Search, BarChart3, Table, Play, Save, PanelLeft, PanelTop, Filter, Plug, FileUp, FolderOpen,
     FolderDown, Upload, Download, SunMoon, Settings, Info, FileText, Database,
@@ -46,6 +48,8 @@ function App() {
     const [commentModalQuery, setCommentModalQuery] = React.useState(null);
     const [visibleRowCount, setVisibleRowCount] = useState(null);
     const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+    // Floating comment panel: { name, comment } of the query it was opened for
+    const [commentPanel, setCommentPanel] = useState(null);
     const filterInputRef = useRef(null);
     const [settings, setSettings] = React.useState(() => {
         return {
@@ -278,10 +282,6 @@ function App() {
                 <TitleBar
                     theme={theme}
                     menuProps={menuProps}
-                    queryName={queryTree.selectedQuery?.name}
-                    comment={headerComment}
-                    isDirty={isDirty}
-                    onSave={handleSaveQuery}
                     isEditorVisible={layout.isEditorVisible}
                     onToggleEditor={layout.toggleEditor}
                     isSidebarVisible={layout.isSidebarVisible}
@@ -324,6 +324,15 @@ function App() {
 
                     {/* Main Content */}
                     <div className="flex-1 flex flex-col min-w-0 h-full">
+                        {/* Query title (aligned with the SQL text), comment, save */}
+                        <QueryHeader
+                            queryName={queryTree.selectedQuery?.name}
+                            comment={headerComment}
+                            isDirty={isDirty}
+                            onSave={handleSaveQuery}
+                            onOpenComment={() => setCommentPanel({ name: queryTree.selectedQuery?.name || 'Query', comment: headerComment })}
+                        />
+
                         {/* Top: Editor */}
                         {layout.isEditorVisible && (
                             <div
@@ -439,6 +448,14 @@ function App() {
                         </div>
                     </div>
                 </div>
+
+                {commentPanel && (
+                    <CommentPanel
+                        queryName={commentPanel.name}
+                        comment={commentPanel.comment}
+                        onClose={() => setCommentPanel(null)}
+                    />
+                )}
 
                 {isPaletteOpen && (
                     <CommandPalette items={paletteItems} onClose={() => setIsPaletteOpen(false)} />
