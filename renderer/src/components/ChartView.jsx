@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
-import { Line, Bar, Pie, PolarArea } from 'react-chartjs-2';
+import { Line, Bar, Pie, Doughnut, PolarArea } from 'react-chartjs-2';
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -111,6 +111,103 @@ const slicePercentLabels = {
     },
 };
 
+/** Total of the values in the hole of a doughnut, with the value column name under it. */
+const doughnutCenter = {
+    id: 'doughnutCenter',
+    afterDatasetsDraw(chart, _args, opts) {
+        const arc = chart.getDatasetMeta(0)?.data?.[0];
+        if (!arc) return;
+        const dataset = chart.data.datasets[0];
+        const total = dataset.data.reduce((sum, v, i) => sum + (chart.getDataVisibility(i) && v > 0 ? v : 0), 0);
+        const { ctx } = chart;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = opts.color;
+        ctx.font = `700 22px ${opts.fontFamily}`;
+        ctx.fillText(formatValue(total), arc.x, arc.y - 8);
+        ctx.fillStyle = opts.mutedColor;
+        ctx.font = `12px ${opts.fontFamily}`;
+        ctx.fillText(dataset.label || '', arc.x, arc.y + 14);
+        ctx.restore();
+    },
+};
+
+/** Percentage in the middle of a half-circle gauge. */
+const gaugeCenter = {
+    id: 'gaugeCenter',
+    afterDatasetsDraw(chart, _args, opts) {
+        const arc = chart.getDatasetMeta(0)?.data?.[0];
+        if (!arc) return;
+        const { ctx } = chart;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = opts.color;
+        ctx.font = `700 ${Math.max(14, Math.round(arc.outerRadius * 0.34))}px ${opts.fontFamily}`;
+        ctx.fillText(opts.text, arc.x, arc.y - 4);
+        ctx.restore();
+    },
+};
+
+const MAX_GAUGES = 24;
+
+/** One half-circle gauge per row: value / max. */
+const GaugeGrid = ({ results, chartConfig, colors }) => {
+    const valueCol = chartConfig.yColumns[0];
+    const max = Number(chartConfig.gaugeMax) > 0 ? Number(chartConfig.gaugeMax) : 100;
+    const rows = results.rows.slice(0, MAX_GAUGES);
+    return (
+        <div className="w-full h-full overflow-auto p-4 flex flex-col gap-4">
+            {chartConfig.showTitle !== false && chartConfig.name && (
+                <h3 className="text-center text-[15px] font-semibold text-fg">{chartConfig.name}</h3>
+            )}
+            <div className="grid gap-6 content-start" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+                {rows.map((row, i) => {
+                    const value = toNumber(row[valueCol]);
+                    const share = value === null ? 0 : Math.min(Math.max(value / max, 0), 1);
+                    const label = row[chartConfig.xColumn];
+                    return (
+                        <div key={i} className="flex flex-col items-center">
+                            <div className="w-full h-[120px]">
+                                <Doughnut
+                                    key={colors.theme}
+                                    data={{ labels: ['value', 'rest'], datasets: [{ data: [share, 1 - share], backgroundColor: [paletteColor(i), colors.track], borderWidth: 0 }] }}
+                                    options={{
+                                        responsive: true,
+                                        maintainAspectRatio: false,
+                                        rotation: -90,
+                                        circumference: 180,
+                                        cutout: '72%',
+                                        layout: { padding: { top: 4, bottom: 0 } },
+                                        animation: { duration: 400 },
+                                        events: [],
+                                        plugins: {
+                                            legend: { display: false },
+                                            tooltip: { enabled: false },
+                                            gaugeCenter: { text: value === null ? '–' : `${Math.round((value / max) * 100)}%`, color: colors.text, fontFamily: colors.fontFamily },
+                                        },
+                                    }}
+                                    plugins={[gaugeCenter]}
+                                />
+                            </div>
+                            <div className="mt-1 text-xs text-fg-muted text-center truncate max-w-full" title={label ?? ''}>
+                                {label === null || label === undefined ? '' : String(label)}
+                            </div>
+                            <div className="text-[11px] text-fg-faint tabular-nums">
+                                {value === null ? 'NULL' : `${formatValue(value)} / ${formatValue(max)}`}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            {results.rows.length > MAX_GAUGES && (
+                <p className="text-xs text-fg-faint text-center">Showing the first {MAX_GAUGES} of {results.rows.length} rows.</p>
+            )}
+        </div>
+    );
+};
+
 const ChartView = ({ results, chartConfig }) => {
     const chartRef = useRef(null);
     // Re-render on theme change so axis/legend colors follow the design tokens
@@ -160,7 +257,10 @@ const ChartView = ({ results, chartConfig }) => {
     }
 
     const { type } = chartConfig;
-    const isCircular = ['pie', 'polarArea'].includes(type);
+    if (type === 'gauge') {
+        return <GaugeGrid results={results} chartConfig={chartConfig} colors={{ theme, track: gridColor, text: titleColor, fontFamily }} />;
+    }
+    const isCircular = ['pie', 'doughnut', 'polarArea'].includes(type);
 
     // Rows are arrays aligned with results.columns
     const labels = results.rows.map(row => {
@@ -199,13 +299,15 @@ const ChartView = ({ results, chartConfig }) => {
                 };
             }
             const area = type === 'area';
+            const stacked = type === 'stackedArea';
             return {
                 ...base,
                 borderColor: color,
-                backgroundColor: area ? `${color}1f` : color,
-                borderWidth: 2.5,
-                tension: area ? 0.4 : 0,
-                fill: area ? 'origin' : false,
+                backgroundColor: stacked ? `${color}d9` : area ? `${color}1f` : color,
+                borderWidth: stacked ? 1.5 : 2.5,
+                tension: area || stacked ? 0.35 : 0,
+                // Stacked: each layer fills down to the one below it
+                fill: stacked ? (i === 0 ? 'origin' : '-1') : area ? 'origin' : false,
                 // Hollow markers: filled with the canvas colour, ringed with the series colour
                 pointRadius: results.rows.length > 60 ? 0 : 4,
                 pointHoverRadius: 6,
@@ -222,7 +324,7 @@ const ChartView = ({ results, chartConfig }) => {
         ticks: { color: textColor, font: { ...font, size: 11 }, ...(axis === 'x' ? { maxRotation: 45, minRotation: 0 } : {}) },
         grid: { color: gridColor, drawTicks: false, display: !(axis === 'x' && type === 'bar') },
         border: { color: axisColor },
-        ...(axis === 'y' ? { beginAtZero: type === 'bar' || type === 'area' } : {}),
+        ...(axis === 'y' ? { beginAtZero: ['bar', 'area', 'stackedArea'].includes(type), stacked: type === 'stackedArea' } : {}),
     });
 
     const options = {
@@ -260,8 +362,10 @@ const ChartView = ({ results, chartConfig }) => {
             },
             barValueLabels: { color: titleColor, fontFamily },
             slicePercentLabels: { color: titleColor, fontFamily },
+            doughnutCenter: { color: titleColor, mutedColor: textColor, fontFamily },
         },
-        scales: type === 'pie' ? {} : type === 'polarArea' ? {
+        ...(type === 'doughnut' ? { cutout: '58%' } : {}),
+        scales: type === 'pie' || type === 'doughnut' ? {} : type === 'polarArea' ? {
             r: {
                 ticks: { display: false }, // values are in the tooltip: ring labels would pile up in the centre
                 grid: { color: gridColor },
@@ -274,20 +378,24 @@ const ChartView = ({ results, chartConfig }) => {
         interaction: isCircular ? {} : { mode: 'nearest', axis: 'x', intersect: false },
     };
 
-    const plugins = type === 'bar' ? [barValueLabels] : type === 'pie' ? [slicePercentLabels] : [];
+    const plugins = type === 'bar' ? [barValueLabels]
+        : type === 'pie' ? [slicePercentLabels]
+            : type === 'doughnut' ? [slicePercentLabels, doughnutCenter] : [];
     const chartProps = { ref: chartRef, data: { labels, datasets }, options, plugins };
 
     return (
         <div className="w-full h-full p-4">
             <div className="w-full h-full">
-                {(type === 'line' || type === 'area') ? (
+                {['line', 'area', 'stackedArea'].includes(type) ? (
                     <Line key={theme} {...chartProps} />
                 ) : type === 'bar' ? (
                     <Bar key={theme} {...chartProps} />
                 ) : (
                     <div className="relative w-full h-full flex justify-center">
                         <div className="w-full max-w-2xl">
-                            {type === 'pie' ? <Pie key={theme} {...chartProps} /> : <PolarArea key={theme} {...chartProps} />}
+                            {type === 'pie' ? <Pie key={theme} {...chartProps} />
+                                : type === 'doughnut' ? <Doughnut key={theme} {...chartProps} />
+                                    : <PolarArea key={theme} {...chartProps} />}
                         </div>
                     </div>
                 )}

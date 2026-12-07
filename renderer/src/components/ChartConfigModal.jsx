@@ -45,6 +45,17 @@ const CartesianConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, e
     );
 };
 
+const TYPE_NAMES = {
+    line: 'Line Chart',
+    area: 'Area Chart',
+    stackedArea: 'Stacked Area Chart',
+    bar: 'Bar Chart',
+    pie: 'Pie Chart',
+    doughnut: 'Doughnut Chart',
+    polarArea: 'Polar Area Chart',
+    gauge: 'Gauge',
+};
+
 const CircularConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, errors }) => {
     return (
         <div className="space-y-4">
@@ -97,13 +108,16 @@ const ChartConfigModal = ({ initialChart, columns = [], onSave, onDelete, onCanc
         xColumn: 0,
         yColumns: [],
         defaultToChart: false,
+        gaugeMax: 100,
         ...initialChart,
     }));
     const [yColumnsInput, setYColumnsInput] = useState(() => (initialChart?.yColumns || []).join(', '));
     const [errors, setErrors] = useState({});
     const [confirmDelete, setConfirmDelete] = useState(false);
 
-    const isCircular = ['pie', 'polarArea'].includes(config.type);
+    // One value column, one item per row (slices, gauges)
+    const isCircular = ['pie', 'doughnut', 'polarArea', 'gauge'].includes(config.type);
+    const isGauge = config.type === 'gauge';
 
     const validateConfig = () => {
         const newErrors = {};
@@ -126,7 +140,7 @@ const ChartConfigModal = ({ initialChart, columns = [], onSave, onDelete, onCanc
         if (yColumns.length === 0) {
             newErrors.yColumns = `At least one ${isCircular ? 'Value' : 'Y'} column is required`;
         } else if (isCircular && yColumns.length > 1) {
-            newErrors.yColumns = `${config.type === 'pie' ? 'Pie' : 'Polar'} chart supports only one value column`;
+            newErrors.yColumns = `${TYPE_NAMES[config.type]} supports only one value column`;
         } else {
             for (const col of yColumns) {
                 if (isNaN(col)) {
@@ -147,6 +161,8 @@ const ChartConfigModal = ({ initialChart, columns = [], onSave, onDelete, onCanc
                 }
             }
         }
+
+        if (isGauge && !(Number(config.gaugeMax) > 0)) newErrors.gaugeMax = 'The maximum must be a number greater than 0';
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -224,13 +240,26 @@ const ChartConfigModal = ({ initialChart, columns = [], onSave, onDelete, onCanc
                             onChange={(e) => setConfig({ ...config, type: e.target.value })}
                             className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                         >
-                            <option value="line">Line Chart</option>
-                            <option value="area">Area Chart</option>
-                            <option value="bar">Bar Chart</option>
-                            <option value="pie">Pie Chart</option>
-                            <option value="polarArea">Polar Area Chart</option>
+                            {Object.entries(TYPE_NAMES).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                            ))}
                         </select>
                     </div>
+
+                    {isGauge && (
+                        <div>
+                            <label className="block text-sm font-medium text-modal-text-muted mb-1">Maximum value</label>
+                            <input
+                                type="number"
+                                min="0"
+                                value={config.gaugeMax}
+                                onChange={(e) => setConfig({ ...config, gaugeMax: e.target.value === '' ? '' : Number(e.target.value) })}
+                                className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
+                            />
+                            <p className="text-xs text-modal-text-muted mt-1">One gauge per row: value ÷ maximum (100 for percentages).</p>
+                            {errors.gaugeMax && <p className="text-xs text-danger mt-1">{errors.gaugeMax}</p>}
+                        </div>
+                    )}
 
                     {/* Default View Preference */}
                     <div className="flex items-center gap-2">

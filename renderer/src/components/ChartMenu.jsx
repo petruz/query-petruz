@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AreaChart, BarChart3, Check, ChevronDown, LineChart, Pencil, PieChart, Plus, Radar, Table } from 'lucide-react';
+import { AreaChart, BarChart3, Check, ChevronDown, Donut, Gauge, Layers, LineChart, Pencil, PieChart, Plus, Radar, Table } from 'lucide-react';
 
-const TYPE_ICONS = { line: LineChart, area: AreaChart, bar: BarChart3, pie: PieChart, polarArea: Radar };
-const TYPE_LABELS = { line: 'Line', area: 'Area', bar: 'Bar', pie: 'Pie', polarArea: 'Polar' };
+const TYPE_ICONS = { line: LineChart, area: AreaChart, stackedArea: Layers, bar: BarChart3, pie: PieChart, doughnut: Donut, polarArea: Radar, gauge: Gauge };
+const TYPE_LABELS = { line: 'Line', area: 'Area', stackedArea: 'Stacked', bar: 'Bar', pie: 'Pie', doughnut: 'Doughnut', polarArea: 'Polar', gauge: 'Gauge' };
 
 export const chartTypeIcon = (type) => TYPE_ICONS[type] || BarChart3;
 
@@ -56,6 +56,7 @@ const ChartMenu = ({ viewMode, charts, activeChart, onShowGrid, onSelectChart, o
                     <div className="px-2 pt-1 pb-1.5 text-[11px] font-medium uppercase tracking-wide text-fg-faint">
                         Charts of this query
                     </div>
+                    <div className="max-h-[50vh] overflow-y-auto">
                     {charts.length === 0 && (
                         <div className="px-2 py-2 text-xs text-fg-muted">No charts yet.</div>
                     )}
@@ -78,6 +79,7 @@ const ChartMenu = ({ viewMode, charts, activeChart, onShowGrid, onSelectChart, o
                             </button>
                         );
                     })}
+                    </div>
                     <div className="h-px bg-line my-1" />
                     <button role="menuitem" onClick={run(onNewChart)}
                         className="w-full flex items-center gap-2.5 h-8 px-2 rounded text-[13px] text-left text-accent-text hover:bg-surface-hover transition-colors">

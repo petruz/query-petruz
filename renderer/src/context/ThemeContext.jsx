@@ -29,30 +29,40 @@ const loadSaved = (key, allowed, fallback) => {
     return saved && allowed.includes(saved) ? saved : fallback;
 };
 
+// Dark is the default: no attribute.
+const applyTheme = (theme) => {
+    const root = document.documentElement;
+    if (theme === 'dark') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', theme);
+};
+const applyAccent = (accent) => document.documentElement.setAttribute('data-accent', accent);
+
 export const ThemeProvider = ({ children }) => {
     const [theme, setTheme] = useState(() => loadSaved('qm_theme', AVAILABLE_THEMES, 'dark'));
     const [accent, setAccent] = useState(() => loadSaved('qm_accent', AVAILABLE_ACCENTS.map((a) => a.id), DEFAULT_ACCENT));
 
-    // Apply mode to document root (dark is the default, no attribute)
     useEffect(() => {
-        const root = document.documentElement;
-        if (theme === 'dark') root.removeAttribute('data-theme');
-        else root.setAttribute('data-theme', theme);
+        applyTheme(theme);
         localStorage.setItem('qm_theme', theme);
     }, [theme]);
 
-    // Apply accent to document root
     useEffect(() => {
-        document.documentElement.setAttribute('data-accent', accent);
+        applyAccent(accent);
         localStorage.setItem('qm_accent', accent);
     }, [accent]);
 
+    // The attributes are applied before the re-render (not only in the effect above), so components
+    // that read CSS variables while rendering, like the charts, already see the new colours.
     const switchTheme = (newTheme) => {
-        if (AVAILABLE_THEMES.includes(newTheme)) setTheme(newTheme);
+        if (!AVAILABLE_THEMES.includes(newTheme)) return;
+        applyTheme(newTheme);
+        setTheme(newTheme);
     };
 
     const switchAccent = (newAccent) => {
-        if (AVAILABLE_ACCENTS.some((a) => a.id === newAccent)) setAccent(newAccent);
+        if (!AVAILABLE_ACCENTS.some((a) => a.id === newAccent)) return;
+        applyAccent(newAccent);
+        setAccent(newAccent);
     };
 
     const value = {
