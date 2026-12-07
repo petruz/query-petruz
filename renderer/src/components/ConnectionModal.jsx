@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { queryPetruzApi } from '../services/queryPetruzApi';
 import { vaultApi } from '../services/vault';
+import DbLogo from './DbLogo';
 
 const passwordInputClass = 'w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent';
 
@@ -40,7 +41,6 @@ const DATABASE_TYPES = [
     {
         id: 'postgresql',
         name: 'PostgreSQL',
-        icon: '🐘',
         defaultPort: 5432,
         defaultDb: 'postgres',
         urlTemplate: 'jdbc:postgresql://{host}:{port}/{db}',
@@ -49,7 +49,6 @@ const DATABASE_TYPES = [
     {
         id: 'mysql',
         name: 'MySQL',
-        icon: '🐬',
         defaultPort: 3306,
         defaultDb: 'mysql',
         urlTemplate: 'jdbc:mysql://{host}:{port}/{db}',
@@ -58,7 +57,6 @@ const DATABASE_TYPES = [
     {
         id: 'clickhouse',
         name: 'ClickHouse',
-        icon: '⚡',
         defaultPort: 8123,
         defaultDb: 'default',
         urlTemplate: 'jdbc:clickhouse://{host}:{port}/{db}',
@@ -67,7 +65,6 @@ const DATABASE_TYPES = [
     {
         id: 'oracle',
         name: 'Oracle',
-        icon: '🔴',
         defaultPort: 1521,
         defaultDb: 'ORCL',
         urlTemplate: 'jdbc:oracle:thin:@{host}:{port}:{db}',
@@ -339,18 +336,21 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
 
                                 <div>
                                     <label className="block text-sm font-medium text-modal-text-muted mb-1">Database Type</label>
-                                    <select
-                                        name="dbType"
-                                        value={formData.dbType}
-                                        onChange={handleChange}
-                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
-                                    >
-                                        {visibleDatabaseTypes.map(db => (
-                                            <option key={db.id} value={db.id}>
-                                                {db.icon} {db.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 flex pointer-events-none">
+                                            <DbLogo type={formData.dbType} size={16} />
+                                        </span>
+                                        <select
+                                            name="dbType"
+                                            value={formData.dbType}
+                                            onChange={handleChange}
+                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded pl-9 pr-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
+                                        >
+                                            {visibleDatabaseTypes.map(db => (
+                                                <option key={db.id} value={db.id}>{db.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
                                     {!loadingDrivers && (
                                         <p className="text-xs text-modal-text-muted mt-1">
                                             {selectedDriverAvailable ? 'Driver available.' : `${availableDriverCount} driver(s) available. Import the selected driver from Connection menu if needed.`}

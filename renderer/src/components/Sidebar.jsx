@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { ChevronRight, ChevronDown, Folder, FileText, Trash2, Database, RefreshCw, Search, FolderPlus, X } from 'lucide-react';
+import { ChevronRight, ChevronDown, Folder, FileText, Trash2, RefreshCw, Search, FolderPlus, X } from 'lucide-react';
 import clsx from 'clsx';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import DbLogo from './DbLogo';
+import { dbTypeOf } from '../utils/dbType';
 
 const ConnectionSelector = ({
     connections,
@@ -60,16 +62,7 @@ const ConnectionSelector = ({
                     onClick={() => setIsOpen(!isOpen)}
                 >
                     <div className="flex items-center gap-2 truncate min-w-0">
-                        <Database
-                            size={14}
-                            className={clsx(
-                                "flex-shrink-0",
-                                connectionStatus === 'connected' ? "text-success" :
-                                connectionStatus === 'connecting' ? "text-warning animate-pulse" :
-                                connectionStatus === 'error' ? "text-danger" :
-                                "text-tree-text-muted"
-                            )}
-                        />
+                        <DbLogo type={dbTypeOf(activeConnection)} size={16} status={activeConnection ? connectionStatus : null} />
                         <span className="truncate">
                             {activeConnection ? activeConnection.name : 'Select Connection'}
                         </span>
@@ -119,21 +112,13 @@ const ConnectionSelector = ({
                                 title={conn.id === activeConnectionId ? "Click to reconnect. Right-click to edit" : "Click to connect. Right-click to edit"}
                             >
                                 <div className="flex items-center gap-2 truncate">
-                                    <Database
-                                        size={14}
-                                        className={clsx(
-                                            conn.id === activeConnectionId
-                                                ? (connectionStatus === 'connected' ? "text-success" :
-                                                   connectionStatus === 'connecting' ? "text-warning animate-pulse" :
-                                                   connectionStatus === 'error' ? "text-danger" :
-                                                   "text-tree-item-selected-text")
-                                                : "text-tree-text-muted"
-                                        )}
+                                    <DbLogo
+                                        type={dbTypeOf(conn)}
+                                        size={16}
+                                        status={conn.id === activeConnectionId ? connectionStatus : null}
+                                        ringColor="var(--surface-2)"
                                     />
                                     <span className="truncate">{conn.name}</span>
-                                    {conn.id === activeConnectionId && connectionStatus === 'connected' && (
-                                        <span className="text-[10px] text-success font-medium">●</span>
-                                    )}
                                     {conn.id === activeConnectionId && connectionStatus === 'error' && (
                                         <span className="text-[10px] text-danger font-medium">disconnected</span>
                                     )}
