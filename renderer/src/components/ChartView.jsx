@@ -90,9 +90,9 @@ const ChartView = ({ results, chartConfig }) => {
     }
 
     // Transform data for Chart.js
-    const xColumnName = results.columns[chartConfig.xColumn];
+    // Rows are arrays aligned with results.columns
     const labels = results.rows.map(row => {
-        const value = row[xColumnName];
+        const value = row[chartConfig.xColumn];
         return value !== null && value !== undefined ? String(value) : '';
     });
 
@@ -106,7 +106,7 @@ const ChartView = ({ results, chartConfig }) => {
         datasets = [{
             label: yColName,
             data: results.rows.map(row => {
-                const value = row[yColName];
+                const value = row[yColIndex];
                 return value !== null && value !== undefined ? Number(value) : null;
             }),
             backgroundColor: results.rows.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]),
@@ -122,7 +122,7 @@ const ChartView = ({ results, chartConfig }) => {
             return {
                 label: colName,
                 data: results.rows.map(row => {
-                    const value = row[colName];
+                    const value = row[colIndex];
                     // Convert to number, handle null/undefined
                     return value !== null && value !== undefined ? Number(value) : null;
                 }),

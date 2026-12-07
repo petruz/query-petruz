@@ -1,11 +1,16 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { copyFile, mkdir } = require('node:fs/promises');
 const { existsSync } = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
+const { pathToFileURL } = require('node:url');
+const { createVault } = require('./vault.cjs');
 
 let sidecar;
+let vault;
+// Sidecar methods whose params carry connection credentials, filled in from the vault.
+const CREDENTIAL_METHODS = new Set(['connection:connect', 'connection:test']);
 let nextRequestId = 1;
 const pending = new Map();
 // Slightly above the sidecar's own 60s statement timeout so a stuck request always surfaces an error.
@@ -105,6 +110,47 @@ const THEME_CHROME = {
 };
 let mainWindow;
 let currentTheme = 'dark';
+
+// --- Navigation / IPC hardening -------------------------------------------------------
+// The renderer is the only page allowed to run inside the app windows: it is the only one
+// that may talk to the sidecar through the preload bridge.
+const developmentUrl = process.env.ELECTRON_RENDERER_URL || 'http://localhost:5173';
+const rendererIndexPath = () => path.join(app.getAppPath(), 'dist', 'renderer', 'index.html');
+
+function isTrustedRendererUrl(rawUrl) {
+    let url;
+    try { url = new URL(rawUrl); } catch { return false; }
+    if (app.isPackaged) {
+        const index = pathToFileURL(rendererIndexPath());
+        return url.protocol === 'file:' && url.pathname === index.pathname;
+    }
+    return url.origin === new URL(developmentUrl).origin;
+}
+
+// Links (e.g. in Markdown comments) open in the system browser, never inside the app.
+function openExternalSafely(rawUrl) {
+    try {
+        const { protocol } = new URL(rawUrl);
+        if (protocol === 'https:' || protocol === 'http:' || protocol === 'mailto:') shell.openExternal(rawUrl);
+    } catch { /* ignore malformed URLs */ }
+}
+
+function isTrustedSender(event) {
+    return Boolean(event.senderFrame) && isTrustedRendererUrl(event.senderFrame.url);
+}
+
+app.on('web-contents-created', (_, contents) => {
+    contents.setWindowOpenHandler(({ url }) => {
+        openExternalSafely(url);
+        return { action: 'deny' };
+    });
+    contents.on('will-navigate', (event, url) => {
+        if (isTrustedRendererUrl(url)) return;
+        event.preventDefault();
+        openExternalSafely(url);
+    });
+    contents.on('will-attach-webview', (event) => event.preventDefault());
+});
 
 function sendMenuAction(action) {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('query-petruz:menu-action', action);
@@ -245,16 +291,43 @@ function createWindow() {
             window.webContents.toggleDevTools();
         }
     });
-    const developmentUrl = process.env.ELECTRON_RENDERER_URL || 'http://localhost:5173';
-    if (app.isPackaged) window.loadFile(path.join(app.getAppPath(), 'dist', 'renderer', 'index.html'));
+    if (app.isPackaged) window.loadFile(rendererIndexPath());
     else window.loadURL(developmentUrl);
 }
 
 app.whenReady().then(() => {
     startSidecar();
-    ipcMain.handle('query-petruz:invoke', (_, method, params) => invoke(method, params));
-    ipcMain.handle('query-petruz:import-jdbc-driver', importJdbcDriver);
-    ipcMain.on('query-petruz:set-theme', (_, theme) => applyTheme(theme));
+    vault = createVault(app.getPath('userData'));
+    ipcMain.handle('query-petruz:invoke', (event, method, params) => {
+        if (!isTrustedSender(event)) throw new Error('Untrusted sender.');
+        return invoke(method, CREDENTIAL_METHODS.has(method) ? vault.withSecrets(params) : params);
+    });
+    const vaultActions = {
+        status: () => vault.status(),
+        create: (master, remember) => vault.create(master, remember),
+        unlock: (master, remember) => vault.unlock(master, remember),
+        reset: () => vault.reset(),
+        setSecrets: (id, values) => vault.setSecrets(id, values),
+        deleteSecrets: (id) => vault.deleteSecrets(id),
+        savedFlags: (ids) => vault.savedFlags(ids),
+        exportSecrets: (ids, password) => vault.exportSecrets(ids, password),
+        importSecrets: (box, password) => vault.importSecrets(box, password),
+        pruneSecrets: (ids) => vault.pruneSecrets(ids),
+        changeMaster: (current, next) => vault.changeMaster(current, next),
+        setRemembered: (remember) => vault.setRemembered(remember),
+    };
+    ipcMain.handle('query-petruz:vault', (event, action, ...args) => {
+        if (!isTrustedSender(event)) throw new Error('Untrusted sender.');
+        if (!Object.hasOwn(vaultActions, action)) throw new Error('Unsupported vault action.');
+        return vaultActions[action](...args);
+    });
+    ipcMain.handle('query-petruz:import-jdbc-driver', (event) => {
+        if (!isTrustedSender(event)) throw new Error('Untrusted sender.');
+        return importJdbcDriver();
+    });
+    ipcMain.on('query-petruz:set-theme', (event, theme) => {
+        if (isTrustedSender(event)) applyTheme(theme);
+    });
     if (isMac) buildMacMenu();
     createWindow();
 });

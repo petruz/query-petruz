@@ -1,25 +1,6 @@
 package com.querypetruz
 
 import kotlinx.serialization.Serializable
-import java.util.UUID
-
-@Serializable
-data class QueryTreeDocument(
-    val version: Int = 1,
-    val nodes: List<QueryNode> = emptyList()
-)
-
-@Serializable
-data class QueryNode(
-    val id: String = UUID.randomUUID().toString(),
-    val name: String,
-    val type: NodeType,
-    val sql: String = "",
-    val children: List<QueryNode> = emptyList()
-)
-
-@Serializable
-enum class NodeType { FOLDER, QUERY }
 
 /** Secrets deliberately do not belong to this serializable profile. */
 @Serializable
@@ -28,12 +9,6 @@ data class ConnectionProfile(
     val jdbcUrl: String,
     val username: String = "",
     val ssh: SshProfile? = null
-)
-
-@Serializable
-data class ConnectionDocument(
-    val version: Int = 1,
-    val profiles: List<ConnectionProfile> = emptyList()
 )
 
 @Serializable
@@ -53,7 +28,8 @@ data class ConnectionSecrets(
 
 data class QueryResult(
     val columns: List<String>,
-    val rows: List<List<String>>,
+    val rows: List<List<String?>>,
     val updateCount: Int? = null,
-    val truncated: Boolean = false
+    val truncated: Boolean = false,
+    val columnTypes: List<String> = emptyList()
 )

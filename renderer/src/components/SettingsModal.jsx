@@ -2,6 +2,7 @@ import React from 'react';
 import { Settings as SettingsIcon, X, Moon, Sun, Check } from 'lucide-react';
 import clsx from 'clsx';
 import { useTheme } from '../context/ThemeContext';
+import SecuritySettings from './SecuritySettings';
 
 const MODES = [
     { id: 'dark', label: 'Dark', icon: Moon },
@@ -13,7 +14,7 @@ const SettingsModal = ({ settings, onUpdateSettings, onClose }) => {
 
     return (
         <div className="fixed inset-0 bg-modal-overlay flex items-center justify-center z-50">
-            <div className="bg-modal-bg border border-modal-border rounded-lg shadow-xl w-[32rem] max-w-[90vw] overflow-hidden">
+            <div className="bg-modal-bg border border-modal-border rounded-lg shadow-xl w-[32rem] max-w-[90vw] max-h-[90vh] flex flex-col overflow-hidden">
                 {/* Header */}
                 <div className="p-4 border-b border-modal-border flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -30,7 +31,7 @@ const SettingsModal = ({ settings, onUpdateSettings, onClose }) => {
                 </div>
 
                 {/* Content */}
-                <div className="p-5 space-y-6">
+                <div className="p-5 space-y-6 overflow-y-auto">
                     {/* Section: Theme */}
                     <div>
                         <h3 className="text-xs font-semibold text-modal-text-muted mb-3">
@@ -85,6 +86,14 @@ const SettingsModal = ({ settings, onUpdateSettings, onClose }) => {
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    {/* Section: Security */}
+                    <div>
+                        <h3 className="text-xs font-semibold text-modal-text-muted mb-3">
+                            Security
+                        </h3>
+                        <SecuritySettings />
                     </div>
 
                     {/* Section: File Export */}

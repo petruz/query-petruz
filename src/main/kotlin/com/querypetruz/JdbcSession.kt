@@ -6,6 +6,7 @@ import java.net.ServerSocket
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.Statement
+import java.sql.Types
 import java.util.Properties
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -57,16 +58,28 @@ class JdbcSession {
             if (!statement.execute(sql)) return QueryResult(emptyList(), emptyList(), statement.updateCount)
             statement.resultSet.use { resultSet ->
                 val metadata = resultSet.metaData
-                val columns = (1..metadata.columnCount).map(metadata::getColumnLabel)
+                val indexes = 1..metadata.columnCount
+                val columns = indexes.map(metadata::getColumnLabel)
+                val columnTypes = indexes.map { columnCategory(metadata.getColumnType(it)) }
+                // Rows are positional (duplicate column labels are legal in SQL) and keep SQL NULL as null.
                 val rows = buildList {
-                    while (resultSet.next() && size <= maxRows) add((1..metadata.columnCount).map { index -> resultSet.getString(index) ?: "" })
+                    while (resultSet.next() && size <= maxRows) add(indexes.map { index -> resultSet.getString(index) })
                 }
-                QueryResult(columns, rows.take(maxRows), truncated = rows.size > maxRows)
+                QueryResult(columns, rows.take(maxRows), truncated = rows.size > maxRows, columnTypes = columnTypes)
             }
         }
     }
 
     fun close() = lock.withLock { closeLocked() }
+
+    /** Coarse value category used by the UI to sort columns (values are always sent as strings). */
+    private fun columnCategory(sqlType: Int): String = when (sqlType) {
+        Types.TINYINT, Types.SMALLINT, Types.INTEGER, Types.BIGINT,
+        Types.REAL, Types.FLOAT, Types.DOUBLE, Types.NUMERIC, Types.DECIMAL -> "number"
+        Types.BIT, Types.BOOLEAN -> "boolean"
+        Types.DATE, Types.TIME, Types.TIMESTAMP, Types.TIME_WITH_TIMEZONE, Types.TIMESTAMP_WITH_TIMEZONE -> "date"
+        else -> "text"
+    }
 
     private fun openTunnel(ssh: SshProfile, password: String): Tunnel {
         val jsch = JSch()

@@ -1,5 +1,4 @@
 import { useState, useRef } from 'react';
-import jsPDF from 'jspdf';
 import { extractSqlComments } from '../utils/commentExtractor';
 import { queryPetruzApi } from '../services/queryPetruzApi';
 
@@ -107,6 +106,7 @@ export function useQueryExecution(_selectedQuery, onConnectionError) {
 
         const baseName = sanitizeChartFilename(queryName);
         const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = await import('jspdf'); // loaded on demand
         const pdf = new jsPDF('landscape');
 
         const imgProps = pdf.getImageProperties(imgData);

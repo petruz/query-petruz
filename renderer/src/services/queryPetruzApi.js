@@ -1,6 +1,15 @@
-const invoke = (method, params = {}) => {
+// Electron prefixes errors thrown in ipcMain handlers ("Error invoking remote method '…': Error: …");
+// keep only the original message for the UI.
+export const cleanIpcError = (error) =>
+    new Error(String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+
+const invoke = async (method, params = {}) => {
     if (!window.queryPetruz) throw new Error('l.s.d.b desktop bridge is unavailable. Start the app with Electron.')
-    return window.queryPetruz.invoke(method, params)
+    try {
+        return await window.queryPetruz.invoke(method, params)
+    } catch (error) {
+        throw cleanIpcError(error)
+    }
 }
 
 export const queryPetruzApi = {
@@ -8,9 +17,13 @@ export const queryPetruzApi = {
     connect: (connection) => invoke('connection:connect', connection),
     testConnection: (connection) => invoke('connection:test', connection),
     execute: (sql) => invoke('query:execute', { sql }),
-    importJdbcDriver: () => {
+    importJdbcDriver: async () => {
         if (!window.queryPetruz?.importJdbcDriver) throw new Error('l.s.d.b desktop bridge is unavailable.')
-        return window.queryPetruz.importJdbcDriver()
+        try {
+            return await window.queryPetruz.importJdbcDriver()
+        } catch (error) {
+            throw cleanIpcError(error)
+        }
     },
 }
 // Window chrome / native menu integration (no-ops outside Electron)

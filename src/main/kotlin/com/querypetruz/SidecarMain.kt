@@ -31,7 +31,7 @@ fun main() {
     session.close()
 }
 
-private fun handleRequest(session: JdbcSession, request: JsonObject): JsonObject {
+internal fun handleRequest(session: JdbcSession, request: JsonObject): JsonObject {
     val id = request["id"]?.jsonPrimitive?.content?.toLongOrNull() ?: -1
     return runCatching {
         val params = request["params"]?.jsonObject ?: buildJsonObject { }
@@ -71,10 +71,10 @@ private fun execute(session: JdbcSession, sql: String): JsonObject {
     return buildJsonObject {
         put("success", true)
         put("columns", buildJsonArray { result.columns.forEach { add(JsonPrimitive(it)) } })
+        put("columnTypes", buildJsonArray { result.columnTypes.forEach { add(JsonPrimitive(it)) } })
+        // Each row is an array aligned with "columns"; SQL NULL is sent as JSON null.
         put("rows", buildJsonArray {
-            result.rows.forEach { row ->
-                add(buildJsonObject { result.columns.zip(row).forEach { (column, value) -> put(column, value) } })
-            }
+            result.rows.forEach { row -> add(buildJsonArray { row.forEach { add(JsonPrimitive(it)) } }) }
         })
         result.updateCount?.let { put("updateCount", it) }
         put("truncated", result.truncated)

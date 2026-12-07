@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const CartesianConfig = ({ config, setConfig, columns, yColumnsInput, setYColumnsInput, errors }) => {
+const CartesianConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, errors }) => {
     return (
         <div className="space-y-4">
             {/* X-Axis Column */}
@@ -43,7 +43,7 @@ const CartesianConfig = ({ config, setConfig, columns, yColumnsInput, setYColumn
     );
 };
 
-const CircularConfig = ({ config, setConfig, columns, yColumnsInput, setYColumnsInput, errors }) => {
+const CircularConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, errors }) => {
     return (
         <div className="space-y-4">
             {/* Label Column */}
@@ -243,7 +243,6 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
                         <CircularConfig
                             config={config}
                             setConfig={setConfig}
-                            columns={columns}
                             yColumnsInput={yColumnsInput}
                             setYColumnsInput={setYColumnsInput}
                             errors={errors}
@@ -252,7 +251,6 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
                         <CartesianConfig
                             config={config}
                             setConfig={setConfig}
-                            columns={columns}
                             yColumnsInput={yColumnsInput}
                             setYColumnsInput={setYColumnsInput}
                             errors={errors}
