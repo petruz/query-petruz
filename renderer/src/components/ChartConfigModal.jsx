@@ -13,10 +13,10 @@ const CartesianConfig = ({ config, setConfig, columns, yColumnsInput, setYColumn
                     min="0"
                     value={config.xColumn}
                     onChange={(e) => setConfig({ ...config, xColumn: parseInt(e.target.value, 10) || 0 })}
-                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                 />
                 {errors.xColumn && (
-                    <p className="text-xs text-red-400 mt-1">{errors.xColumn}</p>
+                    <p className="text-xs text-danger mt-1">{errors.xColumn}</p>
                 )}
             </div>
 
@@ -30,13 +30,13 @@ const CartesianConfig = ({ config, setConfig, columns, yColumnsInput, setYColumn
                     value={yColumnsInput}
                     onChange={(e) => setYColumnsInput(e.target.value)}
                     placeholder="e.g., 1, 2, 3"
-                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                 />
                 <p className="text-xs text-modal-text-muted mt-1">
                     Enter column indices separated by commas (e.g., &quot;1, 2, 3&quot;)
                 </p>
                 {errors.yColumns && (
-                    <p className="text-xs text-red-400 mt-1">{errors.yColumns}</p>
+                    <p className="text-xs text-danger mt-1">{errors.yColumns}</p>
                 )}
             </div>
         </div>
@@ -56,10 +56,10 @@ const CircularConfig = ({ config, setConfig, columns, yColumnsInput, setYColumns
                     min="0"
                     value={config.xColumn}
                     onChange={(e) => setConfig({ ...config, xColumn: parseInt(e.target.value, 10) || 0 })}
-                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                 />
                 {errors.xColumn && (
-                    <p className="text-xs text-red-400 mt-1">{errors.xColumn}</p>
+                    <p className="text-xs text-danger mt-1">{errors.xColumn}</p>
                 )}
             </div>
 
@@ -73,13 +73,13 @@ const CircularConfig = ({ config, setConfig, columns, yColumnsInput, setYColumns
                     value={yColumnsInput}
                     onChange={(e) => setYColumnsInput(e.target.value)}
                     placeholder="e.g., 1"
-                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                    className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                 />
                 <p className="text-xs text-modal-text-muted mt-1">
                     Enter the column index for values (e.g., &quot;1&quot;)
                 </p>
                 {errors.yColumns && (
-                    <p className="text-xs text-red-400 mt-1">{errors.yColumns}</p>
+                    <p className="text-xs text-danger mt-1">{errors.yColumns}</p>
                 )}
             </div>
         </div>
@@ -204,7 +204,7 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
                             value={config.title || ''}
                             onChange={(e) => setConfig({ ...config, title: e.target.value })}
                             placeholder="Enter chart title..."
-                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                         />
                     </div>
 
@@ -214,7 +214,7 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
                         <select
                             value={config.type}
                             onChange={(e) => setConfig({ ...config, type: e.target.value })}
-                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                         >
                             <option value="line">Line Chart</option>
                             <option value="area">Area Chart</option>

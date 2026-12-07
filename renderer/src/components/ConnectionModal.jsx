@@ -251,7 +251,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                     <div className="flex border-b border-modal-border mb-4">
                         <button
                             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'general'
-                                    ? 'text-modal-text border-blue-500'
+                                    ? 'text-modal-text border-accent'
                                     : 'text-modal-text-muted border-transparent hover:text-modal-text'
                                 }`}
                             onClick={() => setActiveTab('general')}
@@ -260,7 +260,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                         </button>
                         <button
                             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'ssh'
-                                    ? 'text-modal-text border-blue-500'
+                                    ? 'text-modal-text border-accent'
                                     : 'text-modal-text-muted border-transparent hover:text-modal-text'
                                 }`}
                             onClick={() => setActiveTab('ssh')}
@@ -280,7 +280,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                         name="name"
                                         value={formData.name}
                                         onChange={handleChange}
-                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                         placeholder="My Database"
                                     />
                                 </div>
@@ -291,7 +291,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                         name="dbType"
                                         value={formData.dbType}
                                         onChange={handleChange}
-                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                     >
                                         {visibleDatabaseTypes.map(db => (
                                             <option key={db.id} value={db.id}>
@@ -316,7 +316,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                             name="host"
                                             value={formData.host}
                                             onChange={handleChange}
-                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                             placeholder="localhost"
                                         />
                                     </div>
@@ -326,7 +326,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                             name="port"
                                             value={formData.port}
                                             onChange={handleChange}
-                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                             placeholder={selectedDb?.defaultPort.toString()}
                                         />
                                     </div>
@@ -344,14 +344,14 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                                 name="database"
                                                 value={formData.database}
                                                 onChange={handleChange}
-                                                className="flex-1 min-w-0 bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                                className="flex-1 min-w-0 bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                                 placeholder={formData.oracleType === 'service_name' ? 'ORCLPDB1' : (selectedDb?.defaultDb || 'ORCL')}
                                             />
                                             <select
                                                 name="oracleType"
                                                 value={formData.oracleType || 'sid'}
                                                 onChange={handleChange}
-                                                className="w-36 bg-modal-input-bg border border-modal-input-border rounded px-2 py-2 text-modal-input-text focus:outline-none focus:border-blue-500 text-sm"
+                                                className="w-36 bg-modal-input-bg border border-modal-input-border rounded px-2 py-2 text-modal-input-text focus:outline-none focus:border-accent text-sm"
                                             >
                                                 <option value="sid">SID</option>
                                                 <option value="service_name">Service Name</option>
@@ -362,7 +362,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                             name="database"
                                             value={formData.database}
                                             onChange={handleChange}
-                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                             placeholder={selectedDb?.defaultDb}
                                         />
                                     )}
@@ -374,7 +374,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                         name="username"
                                         value={formData.username}
                                         onChange={handleChange}
-                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                     />
                                 </div>
                                 <div>
@@ -384,7 +384,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                         type="password"
                                         value={formData.password}
                                         onChange={handleChange}
-                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                     />
                                 </div>
 
@@ -422,7 +422,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                                 value={formData.sshHost}
                                                 onChange={handleChange}
                                                 disabled={!formData.useSsh}
-                                                className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                                className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                                 placeholder="ssh.example.com"
                                             />
                                         </div>
@@ -433,7 +433,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                                 value={formData.sshPort}
                                                 onChange={handleChange}
                                                 disabled={!formData.useSsh}
-                                                className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                                className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                                 placeholder="22"
                                             />
                                         </div>
@@ -446,7 +446,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                             value={formData.sshUser}
                                             onChange={handleChange}
                                             disabled={!formData.useSsh}
-                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                             placeholder="username"
                                         />
                                     </div>
@@ -459,7 +459,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                             value={formData.sshPassword}
                                             onChange={handleChange}
                                             disabled={!formData.useSsh}
-                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-blue-500"
+                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                             placeholder="password"
                                         />
                                     </div>
@@ -473,17 +473,17 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                     </div>
 
                     {testStatus && (
-                        <div className={`mt-4 p-3 rounded text-sm ${testStatus.success ? 'bg-green-900/30 border border-green-700' : 'bg-red-900/30 border border-red-700'}`}>
-                            <div className={testStatus.success ? 'text-green-400' : 'text-red-400'}>
+                        <div className={`mt-4 p-3 rounded text-sm ${testStatus.success ? 'bg-success-soft border border-line' : 'bg-danger-soft border border-line'}`}>
+                            <div className={testStatus.success ? 'text-success' : 'text-danger'}>
                                 <strong>{testStatus.message}</strong>
                             </div>
                             {testStatus.error && (
-                                <div className="text-red-300 mt-2 text-xs">
+                                <div className="text-danger mt-2 text-xs">
                                     <strong>Error:</strong> {testStatus.error}
                                 </div>
                             )}
                             {testStatus.details?.errorType && (
-                                <div className="text-red-300 mt-1 text-xs">
+                                <div className="text-danger mt-1 text-xs">
                                     <strong>Type:</strong> {testStatus.details.errorType}
                                 </div>
                             )}

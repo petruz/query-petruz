@@ -17,14 +17,14 @@ const InputModal = ({ title, initialValue, onConfirm, onCancel }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-4 w-80">
-                <h3 className="text-lg font-medium text-white mb-4">{title}</h3>
+        <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50">
+            <div className="bg-surface-2 border border-line-strong rounded-lg shadow-xl p-4 w-80">
+                <h3 className="text-lg font-medium text-fg mb-4">{title}</h3>
                 <form onSubmit={handleSubmit}>
                     <input
                         ref={inputRef}
                         type="text"
-                        className="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-white focus:outline-none focus:border-blue-500 mb-4"
+                        className="w-full bg-surface-0 border border-line-strong rounded px-3 py-2 text-fg focus:outline-none focus:border-accent mb-4"
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
                     />
@@ -32,13 +32,13 @@ const InputModal = ({ title, initialValue, onConfirm, onCancel }) => {
                         <button
                             type="button"
                             onClick={onCancel}
-                            className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
+                            className="px-3 py-1.5 text-sm text-fg-muted hover:text-fg transition-colors"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-500 transition-colors"
+                            className="px-3 py-1.5 text-sm bg-accent text-accent-fg rounded hover:bg-accent-hover transition-colors"
                         >
                             Confirm
                         </button>

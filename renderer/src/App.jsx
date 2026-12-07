@@ -213,11 +213,11 @@ function App() {
                                             {queryTree.selectedQuery ? queryTree.selectedQuery.name : 'Select a query'}
                                         </span>
                                         {Boolean(headerComment) && (
-                                            <MessageSquare size={13} className="text-blue-400 opacity-80 group-hover:opacity-100 flex-shrink-0" />
+                                            <MessageSquare size={13} className="text-accent-text opacity-80 group-hover:opacity-100 flex-shrink-0" />
                                         )}
                                         {isCommentPreviewVisible && headerComment && (
-                                            <div className="absolute left-0 top-full mt-2 w-96 max-w-[80vw] bg-gray-900 border border-gray-700 text-white text-xs rounded-lg py-2.5 px-3.5 z-50 shadow-2xl pointer-events-none">
-                                                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 pb-1 border-b border-gray-800 flex items-center justify-between">
+                                            <div className="absolute left-0 top-full mt-2 w-96 max-w-[80vw] bg-surface-2 border border-line-strong text-fg text-xs rounded-lg py-2.5 px-3.5 z-50 shadow-2xl shadow-black/40 pointer-events-none">
+                                                <div className="text-[11px] font-medium text-fg-muted mb-1.5 pb-1 border-b border-line flex items-center justify-between">
                                                     <span>Query Comment</span>
                                                 </div>
                                                 <MarkdownComment content={headerComment} />
@@ -260,7 +260,7 @@ function App() {
                                     <button
                                         onClick={queryExecution.handleExecute}
                                         disabled={queryExecution.loading || !queryExecution.sql}
-                                        className="flex items-center gap-2 bg-editor-button-bg hover:bg-editor-button-hover disabled:bg-editor-button-disabled text-editor-button-text px-4 py-1.5 rounded text-sm font-medium transition-colors"
+                                        className="flex items-center gap-2 bg-editor-button-bg hover:bg-editor-button-hover disabled:bg-editor-button-disabled text-editor-button-text px-3 py-1.5 rounded text-sm font-medium transition-colors shadow-sm"
                                     >
                                         <Play size={16} />
                                         Execute

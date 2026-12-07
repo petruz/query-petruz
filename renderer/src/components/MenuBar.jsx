@@ -97,7 +97,7 @@ const MenuDropdown = ({ label, items }) => {
                                                     }}
                                                 >
                                                     <span className="capitalize">{subItem.label}</span>
-                                                    {subItem.isActive && <Check size={14} className="text-blue-400" />}
+                                                    {subItem.isActive && <Check size={14} className="text-accent-text" />}
                                                 </button>
                                             ))}
                                         </div>

@@ -17,14 +17,14 @@ const StatusFooter = ({
             <div className="flex items-center gap-6">
                 <div className="flex items-center gap-2">
                     <span className="font-semibold text-[var(--footer-text)] opacity-75">Execution Time:</span>
-                    <span className="text-blue-400 font-mono">
+                    <span className="text-accent-text font-mono">
                         {executionTime !== undefined ? `${executionTime} ms` : '-'}
                     </span>
                 </div>
                 <div className="h-3 w-px bg-[var(--footer-border)]"></div>
                 <div className="flex items-center gap-2">
                     <span className="font-semibold text-[var(--footer-text)] opacity-75">Rows:</span>
-                    <span className="text-blue-400 font-mono">
+                    <span className="text-accent-text font-mono">
                         {rowCount !== undefined ? rowCount : '-'}
                     </span>
                 </div>

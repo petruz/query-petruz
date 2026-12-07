@@ -18,9 +18,9 @@ class ErrorBoundary extends React.Component {
     render() {
         if (this.state.hasError) {
             return (
-                <div className="p-8 bg-gray-900 text-white h-screen overflow-auto">
-                    <h1 className="text-2xl text-red-500 mb-4">Something went wrong.</h1>
-                    <pre className="bg-gray-800 p-4 rounded text-sm font-mono text-red-200 whitespace-pre-wrap">
+                <div className="p-8 bg-surface-0 text-fg h-screen overflow-auto">
+                    <h1 className="text-2xl text-danger mb-4">Something went wrong.</h1>
+                    <pre className="bg-surface-2 p-4 rounded text-sm font-mono text-danger whitespace-pre-wrap">
                         {this.state.error && this.state.error.toString()}
                         <br />
                         {this.state.errorInfo && this.state.errorInfo.componentStack}

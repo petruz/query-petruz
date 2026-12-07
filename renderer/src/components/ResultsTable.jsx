@@ -270,7 +270,7 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
     if (loading) {
         return (
             <div className="flex items-center justify-center h-full text-ui-text-muted">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ui-spinner"></div>
+                <div className="animate-spin rounded-full h-6 w-6 border-2 border-line-strong border-t-accent"></div>
             </div>
         );
     }
@@ -301,12 +301,12 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
                                 <th
                                     key={col}
                                     scope="col"
-                                    className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider whitespace-nowrap border-b border-grid-border cursor-pointer hover:bg-grid-header-hover transition-colors select-none group border-r border-grid-border last:border-r-0"
+                                    className="px-3 py-2 text-left text-xs font-medium whitespace-nowrap border-b border-grid-border cursor-pointer hover:bg-grid-header-hover transition-colors select-none group border-r border-grid-border last:border-r-0"
                                     onClick={() => requestSort(col)}
                                 >
                                     <div className="flex items-center gap-1 text-grid-header-text group-hover:text-grid-header-text-hover transition-colors">
                                         {col}
-                                        <span className="text-ui-text-muted group-hover:text-grid-header-text">
+                                        <span className="text-fg-faint group-hover:text-fg-muted">
                                             {sortConfig.key === col ? (
                                                 sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
                                             ) : (
@@ -324,11 +324,11 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
                                 {results.columns.map((col) => (
                                     <td
                                         key={`${idx}-${col}`}
-                                        className="px-4 py-2 whitespace-nowrap text-sm text-grid-text font-mono border-r border-grid-row-border last:border-r-0"
+                                        className="px-3 py-1.5 whitespace-nowrap text-[13px] text-grid-text font-mono border-r border-grid-row-border last:border-r-0"
                                     >
                                         {row[col] !== null && row[col] !== undefined
                                             ? String(row[col])
-                                            : <span className="text-grid-text-null italic">null</span>}
+                                            : <span className="text-grid-text-null italic">NULL</span>}
                                     </td>
                                 ))}
                             </tr>

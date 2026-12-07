@@ -64,9 +64,9 @@ const ConnectionSelector = ({
                             size={14}
                             className={clsx(
                                 "flex-shrink-0",
-                                connectionStatus === 'connected' ? "text-emerald-400" :
-                                connectionStatus === 'connecting' ? "text-amber-400 animate-pulse" :
-                                connectionStatus === 'error' ? "text-rose-400" :
+                                connectionStatus === 'connected' ? "text-success" :
+                                connectionStatus === 'connecting' ? "text-warning animate-pulse" :
+                                connectionStatus === 'error' ? "text-danger" :
                                 "text-tree-text-muted"
                             )}
                         />
@@ -74,10 +74,10 @@ const ConnectionSelector = ({
                             {activeConnection ? activeConnection.name : 'Select Connection'}
                         </span>
                         {connectionStatus === 'error' && (
-                            <span className="text-[10px] text-rose-400 font-medium flex-shrink-0">(disconnected)</span>
+                            <span className="text-[10px] text-danger font-medium flex-shrink-0">(disconnected)</span>
                         )}
                         {connectionStatus === 'connecting' && (
-                            <span className="text-[10px] text-amber-400 font-medium flex-shrink-0 animate-pulse">(connecting...)</span>
+                            <span className="text-[10px] text-warning font-medium flex-shrink-0 animate-pulse">(connecting...)</span>
                         )}
                     </div>
                     <ChevronDown size={14} className="text-tree-text-muted flex-shrink-0 ml-1" />
@@ -86,7 +86,7 @@ const ConnectionSelector = ({
                     <button
                         className={clsx(
                             "p-1.5 bg-tree-bg border border-tree-border rounded hover:bg-tree-item-hover text-tree-text-muted hover:text-tree-text transition-colors flex-shrink-0",
-                            connectionStatus === 'connecting' && "animate-spin text-amber-400"
+                            connectionStatus === 'connecting' && "animate-spin text-warning"
                         )}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -123,19 +123,19 @@ const ConnectionSelector = ({
                                         size={14}
                                         className={clsx(
                                             conn.id === activeConnectionId
-                                                ? (connectionStatus === 'connected' ? "text-emerald-400" :
-                                                   connectionStatus === 'connecting' ? "text-amber-400 animate-pulse" :
-                                                   connectionStatus === 'error' ? "text-rose-400" :
+                                                ? (connectionStatus === 'connected' ? "text-success" :
+                                                   connectionStatus === 'connecting' ? "text-warning animate-pulse" :
+                                                   connectionStatus === 'error' ? "text-danger" :
                                                    "text-tree-item-selected-text")
                                                 : "text-tree-text-muted"
                                         )}
                                     />
                                     <span className="truncate">{conn.name}</span>
                                     {conn.id === activeConnectionId && connectionStatus === 'connected' && (
-                                        <span className="text-[10px] text-emerald-400 font-medium">●</span>
+                                        <span className="text-[10px] text-success font-medium">●</span>
                                     )}
                                     {conn.id === activeConnectionId && connectionStatus === 'error' && (
-                                        <span className="text-[10px] text-rose-400 font-medium">disconnected</span>
+                                        <span className="text-[10px] text-danger font-medium">disconnected</span>
                                     )}
                                 </div>
                                 <div className="flex gap-1">

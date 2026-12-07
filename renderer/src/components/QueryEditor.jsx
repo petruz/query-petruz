@@ -2,7 +2,6 @@ import React from 'react';
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs/components/prism-core';
 import 'prismjs/components/prism-sql';
-import 'prismjs/themes/prism-dark.css'; // Importing a dark theme
 
 const QueryEditor = ({ value, onChange }) => {
     return (
@@ -13,8 +12,9 @@ const QueryEditor = ({ value, onChange }) => {
                 highlight={code => highlight(code, languages.sql, 'sql')}
                 padding={16}
                 style={{
-                    fontFamily: '"Fira code", "Fira Mono", monospace',
-                    fontSize: 14,
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 13,
+                    lineHeight: 1.6,
                     backgroundColor: 'var(--editor-bg)',
                     color: 'var(--editor-text)',
                     minHeight: '100%',

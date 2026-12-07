@@ -19,14 +19,14 @@ const CommentModal = ({ initialValue, onSave, onCancel }) => {
                         <button
                             type="button"
                             onClick={() => setActiveTab('write')}
-                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'write' ? 'bg-blue-600 text-white font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
+                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'write' ? 'bg-accent text-accent-fg font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
                         >
                             Write
                         </button>
                         <button
                             type="button"
                             onClick={() => setActiveTab('preview')}
-                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'preview' ? 'bg-blue-600 text-white font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
+                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'preview' ? 'bg-accent text-accent-fg font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
                         >
                             Preview
                         </button>
@@ -39,7 +39,7 @@ const CommentModal = ({ initialValue, onSave, onCancel }) => {
                             value={value}
                             onChange={(event) => setValue(event.target.value)}
                             placeholder="Write a Markdown comment for this query (e.g. **bold**, *italic*, lists, code)"
-                            className="w-full h-56 resize-y bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text font-mono text-sm focus:outline-none focus:border-blue-500"
+                            className="w-full h-56 resize-y bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text font-mono text-sm focus:outline-none focus:border-accent"
                         />
                     ) : (
                         <div className="w-full h-56 overflow-y-auto bg-modal-input-bg border border-modal-input-border rounded p-3">
