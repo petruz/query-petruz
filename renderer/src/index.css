@@ -242,10 +242,13 @@
 
   /* Results grid */
   --grid-bg: var(--surface-0);
-  --grid-header-bg: var(--surface-1);
-  --grid-header-text: var(--fg-muted);
-  --grid-header-hover: var(--surface-hover);
+  /* Header tinted with the accent so it stands out from the data rows */
+  --grid-header-bg: color-mix(in srgb, var(--accent) 16%, var(--surface-1));
+  --grid-header-text: var(--fg);
+  --grid-header-hover: color-mix(in srgb, var(--accent) 26%, var(--surface-1));
   --grid-header-text-hover: var(--fg);
+  --grid-header-border: color-mix(in srgb, var(--accent) 60%, var(--surface-1));
+  --grid-header-divider: color-mix(in srgb, var(--accent) 28%, var(--surface-1));
   --grid-text: var(--fg);
   --grid-text-null: var(--fg-faint);
   --grid-border: var(--line);
