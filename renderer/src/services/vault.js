@@ -1,17 +1,16 @@
 // Renderer side of the credential vault (see electron/vault.cjs).
 // Passwords are handed to the main process and never read back.
+import { cleanIpcError } from './queryPetruzApi';
 const bridge = () => {
     if (!window.queryPetruz?.vault) throw new Error('l.s.d.b desktop bridge is unavailable. Start the app with Electron.');
     return window.queryPetruz.vault;
 };
 
-// Electron prefixes errors thrown in ipcMain handlers; keep only the original message.
-const cleanError = (error) => new Error(String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
 const call = (action) => async (...args) => {
     try {
         return await bridge()[action](...args);
     } catch (error) {
-        throw cleanError(error);
+        throw cleanIpcError(error);
     }
 };
 

@@ -11,7 +11,8 @@ object ExportService {
         }
     }
 
-    private fun cell(value: String): String {
+    private fun cell(raw: String?): String {
+        val value = raw ?: ""
         val safe = if (value.startsWith("=") || value.startsWith("+") || value.startsWith("-") || value.startsWith("@")) "'$value" else value
         return "\"${safe.replace("\"", "\"\"")}\""
     }

@@ -10,6 +10,18 @@ const sanitizeFilename = (name, fallback = 'query-results') => {
     return cleaned || fallback;
 };
 
+// Rows are arrays aligned with results.columns (column labels may repeat); SQL NULL is null.
+// Values arrive as strings, so the column type from the sidecar decides how to sort them.
+const textCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const compareValues = (a, b, type) => {
+    if (type === 'number') {
+        const diff = Number(a) - Number(b);
+        if (!Number.isNaN(diff)) return diff;
+    }
+    if (type === 'date') return a < b ? -1 : a > b ? 1 : 0; // ISO-like strings sort chronologically
+    return textCollator.compare(String(a), String(b));
+};
+
 const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName = '', onVisibleCountChange }, ref) => {
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [currentPage, setCurrentPage] = useState(1);
@@ -31,30 +43,22 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
             const lowerFilter = filterText.toLowerCase();
             sortableRows = sortableRows.filter(row => {
                 // Check if any column value contains the filter text
-                return results.columns.some(col => {
-                    const value = row[col];
-                    if (value === null || value === undefined) return false;
-                    return String(value).toLowerCase().includes(lowerFilter);
-                });
+                return row.some(value => value !== null && value !== undefined && String(value).toLowerCase().includes(lowerFilter));
             });
         }
 
         // Apply sorting
         if (sortConfig.key !== null) {
+            const index = sortConfig.key;
+            const type = results.columnTypes?.[index] || 'text';
+            const direction = sortConfig.direction === 'asc' ? 1 : -1;
             sortableRows.sort((a, b) => {
-                const aValue = a[sortConfig.key];
-                const bValue = b[sortConfig.key];
-
-                if (aValue === null) return 1;
-                if (bValue === null) return -1;
-
-                if (aValue < bValue) {
-                    return sortConfig.direction === 'asc' ? -1 : 1;
-                }
-                if (aValue > bValue) {
-                    return sortConfig.direction === 'asc' ? 1 : -1;
-                }
-                return 0;
+                const aValue = a[index];
+                const bValue = b[index];
+                // NULLs always last, whatever the direction
+                if (aValue === null || aValue === undefined) return (bValue === null || bValue === undefined) ? 0 : 1;
+                if (bValue === null || bValue === undefined) return -1;
+                return direction * compareValues(aValue, bValue, type);
             });
         }
         return sortableRows;
@@ -88,8 +92,8 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
         // Create CSV content
         const headers = results.columns.join(',');
         const rows = sortedRows.map(row => {
-            return results.columns.map(col => {
-                const value = row[col];
+            return results.columns.map((_, i) => {
+                const value = row[i];
                 if (value === null || value === undefined) return '';
                 // Escape quotes and wrap in quotes if contains comma, quote, or newline
                 const stringValue = String(value);
@@ -143,25 +147,18 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
         const ws = wb.addWorksheet('Query Results');
 
         // Setup columns with auto-size width
-        ws.columns = results.columns.map((col) => {
-            const maxLength = Math.max(
-                col.length,
-                ...sortedRows.map(row => String(row[col] ?? '').length)
-            );
+        ws.columns = results.columns.map((col, i) => {
+            let maxLength = col.length;
+            for (const row of sortedRows) maxLength = Math.max(maxLength, String(row[i] ?? '').length);
             return {
                 header: col,
-                key: col,
                 width: Math.min(Math.max(maxLength + 2, 10), 50),
             };
         });
 
-        // Add rows
+        // Add rows (positional, NULL → empty cell)
         sortedRows.forEach(row => {
-            const rowData = {};
-            results.columns.forEach(col => {
-                rowData[col] = row[col] ?? '';
-            });
-            ws.addRow(rowData);
+            ws.addRow(row.map(value => value ?? null));
         });
 
         // Save file
@@ -217,7 +214,7 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
 
             // Prepare table data
             const tableData = sortedRows.map(row =>
-                results.columns.map(col => row[col] ?? 'null')
+                row.map(value => value ?? 'NULL')
             );
 
             // Add table using autoTable
@@ -302,17 +299,17 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
                 <table className="min-w-full divide-y divide-grid-border">
                     <thead className="bg-grid-header-bg sticky top-0 z-10">
                         <tr>
-                            {results.columns.map((col) => (
+                            {results.columns.map((col, colIndex) => (
                                 <th
-                                    key={col}
+                                    key={colIndex}
                                     scope="col"
                                     className="px-3 py-2 text-left text-xs font-medium whitespace-nowrap border-b border-grid-border cursor-pointer hover:bg-grid-header-hover transition-colors select-none group border-r border-grid-border last:border-r-0"
-                                    onClick={() => requestSort(col)}
+                                    onClick={() => requestSort(colIndex)}
                                 >
                                     <div className="flex items-center gap-1 text-grid-header-text group-hover:text-grid-header-text-hover transition-colors">
                                         {col}
                                         <span className="text-fg-faint group-hover:text-fg-muted">
-                                            {sortConfig.key === col ? (
+                                            {sortConfig.key === colIndex ? (
                                                 sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
                                             ) : (
                                                 <div className="w-3.5 h-3.5" /> // Placeholder to prevent jump
@@ -326,13 +323,13 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
                     <tbody className="bg-grid-bg divide-y divide-grid-row-border">
                         {paginatedRows.map((row, idx) => (
                             <tr key={idx} className="hover:bg-grid-row-hover transition-colors">
-                                {results.columns.map((col) => (
+                                {results.columns.map((_, colIndex) => (
                                     <td
-                                        key={`${idx}-${col}`}
+                                        key={colIndex}
                                         className="px-3 py-1.5 whitespace-nowrap text-[13px] text-grid-text font-mono border-r border-grid-row-border last:border-r-0"
                                     >
-                                        {row[col] !== null && row[col] !== undefined
-                                            ? String(row[col])
+                                        {row[colIndex] !== null && row[colIndex] !== undefined
+                                            ? String(row[colIndex])
                                             : <span className="text-grid-text-null italic">NULL</span>}
                                     </td>
                                 ))}

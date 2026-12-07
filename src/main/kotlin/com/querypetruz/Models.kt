@@ -53,7 +53,8 @@ data class ConnectionSecrets(
 
 data class QueryResult(
     val columns: List<String>,
-    val rows: List<List<String>>,
+    val rows: List<List<String?>>,
     val updateCount: Int? = null,
-    val truncated: Boolean = false
+    val truncated: Boolean = false,
+    val columnTypes: List<String> = emptyList()
 )
