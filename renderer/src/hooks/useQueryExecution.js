@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { extractSqlComments } from '../utils/commentExtractor';
 import { queryPetruzApi } from '../services/queryPetruzApi';
+import { getDefaultChart } from '../utils/charts';
 
 /**
  * Custom hook to manage SQL query execution and results
@@ -26,12 +27,8 @@ export function useQueryExecution(_selectedQuery, onConnectionError) {
             setQueryComments(extractSqlComments(queryText));
             setResults(null);
             setError(null);
-            // Auto-switch to chart view if defaultToChart is true
-            if (query.chartConfig && query.chartConfig.defaultToChart) {
-                setViewMode('chart');
-            } else {
-                setViewMode('grid');
-            }
+            // Open in chart view when the query has a default chart
+            setViewMode(getDefaultChart(query) ? 'chart' : 'grid');
         }
     };
 

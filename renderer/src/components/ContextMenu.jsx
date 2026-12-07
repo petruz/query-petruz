@@ -37,7 +37,7 @@ const ContextMenu = ({ x, y, onClose, onRename, onDelete, onAddQuery, onAddFolde
                         className="w-full text-left px-4 py-2 text-sm text-fg hover:bg-surface-hover hover:text-fg transition-colors"
                         onClick={onConfigureChart}
                     >
-                        Configure Chart
+                        New Chart…
                     </button>
                 </>
             )}

@@ -325,7 +325,7 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
                                         title={col}
                                         {...columnLayout.dragProps(position)}
                                         className={clsx(
-                                            'relative px-3 py-2 text-left text-xs font-medium whitespace-nowrap border-b border-grid-border cursor-pointer hover:bg-grid-header-hover transition-colors select-none group border-r border-grid-border last:border-r-0',
+                                            'relative px-3 py-2 text-left text-xs font-semibold whitespace-nowrap border-b-2 border-b-grid-header-border border-r border-r-grid-header-divider last:border-r-0 cursor-pointer hover:bg-grid-header-hover transition-colors select-none group',
                                             columnLayout.dragFrom === position && 'opacity-40',
                                             drop === 'left' && 'shadow-[inset_2px_0_0_var(--accent)]',
                                             drop === 'right' && 'shadow-[inset_-2px_0_0_var(--accent)]'

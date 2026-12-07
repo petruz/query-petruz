@@ -84,6 +84,8 @@ module.exports = {
                     'header-text': 'var(--grid-header-text)',
                     'header-hover': 'var(--grid-header-hover)',
                     'header-text-hover': 'var(--grid-header-text-hover)',
+                    'header-border': 'var(--grid-header-border)',
+                    'header-divider': 'var(--grid-header-divider)',
                     text: 'var(--grid-text)',
                     'text-null': 'var(--grid-text-null)',
                     border: 'var(--grid-border)',

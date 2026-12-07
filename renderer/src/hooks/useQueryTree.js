@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { v4 as uuidv4 } from 'uuid';
+import { getCharts, upsertChart } from '../utils/charts';
 
 /**
  * Custom hook to manage query tree state and operations
@@ -147,25 +148,35 @@ export function useQueryTree() {
         setSelectedQuery({ ...query, query: sql });
     };
 
-    const handleSaveChartConfig = (query, chartConfig) => {
-        const updateTree = (nodes) => {
-            return nodes.map(node => {
-                if (node.id === query.id) {
-                    return { ...node, chartConfig };
-                }
-                if (node.children) {
-                    return { ...node, children: updateTree(node.children) };
-                }
-                return node;
-            });
+    // Replaces a query's charts (dropping the legacy single `chartConfig`).
+    const setQueryCharts = (query, charts) => {
+        const apply = (node) => {
+            const next = { ...node, charts };
+            delete next.chartConfig;
+            return next;
         };
-
-        const newTreeData = updateTree(treeData);
-        setTreeData(newTreeData);
-
-        // Update selectedQuery to reflect the saved chart config
-        setSelectedQuery({ ...query, chartConfig });
+        const updateTree = (nodes) => nodes.map(node => {
+            if (node.id === query.id) return apply(node);
+            return node.children ? { ...node, children: updateTree(node.children) } : node;
+        });
+        setTreeData(updateTree(treeData));
+        setSelectedQuery((current) => (current?.id === query.id ? apply(current) : current));
     };
+
+    // Read the charts from the tree: the node passed in (e.g. from a context menu) may be stale.
+    const findNode = (nodes, id) => {
+        for (const node of nodes) {
+            if (node.id === id) return node;
+            const found = node.children && findNode(node.children, id);
+            if (found) return found;
+        }
+        return null;
+    };
+    const chartsOf = (query) => getCharts(findNode(treeData, query.id) || query);
+
+    const handleSaveChart = (query, chart) => setQueryCharts(query, upsertChart(chartsOf(query), chart));
+
+    const handleDeleteChart = (query, chartId) => setQueryCharts(query, chartsOf(query).filter((c) => c.id !== chartId));
 
     const handleSaveComment = (query, comment) => {
         const updateTree = (nodes) => nodes.map(node => {
@@ -381,7 +392,8 @@ export function useQueryTree() {
         handleAddQuery,
         handleSaveQuery,
         handleSaveComment,
-        handleSaveChartConfig,
+        handleSaveChart,
+        handleDeleteChart,
         handleSaveLibrary,
         handleOpenLibrary,
         handleDragStart,

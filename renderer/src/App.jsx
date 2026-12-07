@@ -12,12 +12,13 @@ import ConnectionsTransferModal from './components/ConnectionsTransferModal';
 import AboutModal from './components/AboutModal';
 import SettingsModal from './components/SettingsModal';
 import ChartConfigModal from './components/ChartConfigModal';
+import ChartMenu from './components/ChartMenu';
 import CommandPalette from './components/CommandPalette';
 import Splitter from './components/Splitter';
 import QueryHeader from './components/QueryHeader';
 import CommentPanel from './components/CommentPanel';
 import {
-    Search, BarChart3, Table, Play, Save, PanelLeft, PanelTop, Filter, Plug, FileUp, FolderOpen,
+    Search, Play, Save, PanelLeft, PanelTop, Filter, Plug, FileUp, FolderOpen,
     FolderDown, Upload, Download, SunMoon, Settings, Info, FileText, Database,
 } from 'lucide-react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
@@ -30,6 +31,7 @@ import { useQueryTree } from './hooks/useQueryTree';
 import { useHotkeys, MOD_LABEL } from './hooks/useHotkeys';
 import { queryPetruzApi, desktopShell } from './services/queryPetruzApi';
 import { dbTypeOf } from './utils/dbType';
+import { getCharts, getDefaultChart } from './utils/charts';
 
 // Chart.js is only needed in chart view: load it on demand.
 const ChartView = lazy(() => import('./components/ChartView'));
@@ -47,8 +49,10 @@ function App() {
 
     // Connection editing state
     const [editingConnection, setEditingConnection] = React.useState(null);
-    // Chart config state
-    const [chartConfigModal, setChartConfigModal] = React.useState(false);
+    // Charts: the modal edits one chart ({ query, chart: null for a new one }); the active chart
+    // is per session and starts from the query's default chart.
+    const [chartModal, setChartModal] = useState(null);
+    const [activeChartId, setActiveChartId] = useState(null);
     const [commentModalQuery, setCommentModalQuery] = React.useState(null);
     const [visibleRowCount, setVisibleRowCount] = useState(null);
     const [isPaletteOpen, setIsPaletteOpen] = useState(false);
@@ -81,14 +85,20 @@ function App() {
         return rawName.trim();
     };
 
-    // Update SQL when selected query changes
+    // Update SQL when another query is selected (not when the selected one is updated, e.g. its
+    // charts are saved: that must keep the current results).
+    const selectedQueryId = queryTree.selectedQuery?.id;
     useEffect(() => {
         if (queryTree.selectedQuery) {
             queryExecution.updateSqlFromQuery(queryTree.selectedQuery);
+            setActiveChartId(getDefaultChart(queryTree.selectedQuery)?.id ?? null);
         }
         // Only when the selected query changes: queryExecution is a new object on every render.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [queryTree.selectedQuery]);
+    }, [selectedQueryId]);
+
+    const charts = getCharts(queryTree.selectedQuery);
+    const activeChart = charts.find((c) => c.id === activeChartId) || null;
 
     // Handle query save
     const handleSaveQuery = () => {
@@ -130,17 +140,27 @@ function App() {
         await connections.reconnect();
     };
 
-    // Handle chart config
-    const handleConfigureChart = () => {
-        setChartConfigModal(true);
-        modals.setContextMenu(null);
+    // Charts
+    const showChart = (chartId) => {
+        setActiveChartId(chartId);
+        queryExecution.setViewMode('chart');
     };
 
-    const handleSaveChartConfig = (config) => {
-        queryTree.handleSaveChartConfig(queryTree.selectedQuery, config);
-        setChartConfigModal(false);
-        // Auto-switch to chart view
-        queryExecution.setViewMode('chart');
+    const handleSaveChart = (chart) => {
+        const { query } = chartModal;
+        queryTree.handleSaveChart(query, chart);
+        setChartModal(null);
+        if (query.id === selectedQueryId) showChart(chart.id);
+    };
+
+    const handleDeleteChart = (chartId) => {
+        const { query } = chartModal;
+        queryTree.handleDeleteChart(query, chartId);
+        setChartModal(null);
+        if (query.id === selectedQueryId && chartId === activeChartId) {
+            setActiveChartId(null);
+            queryExecution.setViewMode('grid');
+        }
     };
 
     const handleImportDriver = async () => {
@@ -203,7 +223,7 @@ function App() {
     };
 
     const isAnyModalOpen = Boolean(
-        modals.modal || modals.connectionModal || connections.transfer || modals.aboutModal || modals.settingsModal || commentModalQuery || chartConfigModal
+        modals.modal || modals.connectionModal || connections.transfer || modals.aboutModal || modals.settingsModal || commentModalQuery || chartModal
     );
 
     // Keyboard shortcuts (Cmd on macOS, Ctrl elsewhere)
@@ -378,23 +398,16 @@ function App() {
                                             : `${totalRows} ${totalRows === 1 ? 'row' : 'rows'}`}
                                 </span>
                                 <div className="flex-1" />
-                                {queryTree.selectedQuery?.chartConfig && (
-                                    <div className="flex items-center p-0.5 rounded bg-surface-0 border border-line">
-                                        <button
-                                            onClick={() => queryExecution.setViewMode('grid')}
-                                            className={`flex items-center gap-1 px-2 h-6 rounded-[4px] text-xs transition-colors ${queryExecution.viewMode === 'grid' ? 'bg-surface-hover text-fg' : 'text-fg-muted hover:text-fg'}`}
-                                            title="Grid View"
-                                        >
-                                            <Table size={12} /> Grid
-                                        </button>
-                                        <button
-                                            onClick={() => queryExecution.setViewMode('chart')}
-                                            className={`flex items-center gap-1 px-2 h-6 rounded-[4px] text-xs transition-colors ${queryExecution.viewMode === 'chart' ? 'bg-surface-hover text-fg' : 'text-fg-muted hover:text-fg'}`}
-                                            title="Chart View"
-                                        >
-                                            <BarChart3 size={12} /> Chart
-                                        </button>
-                                    </div>
+                                {queryTree.selectedQuery && (
+                                    <ChartMenu
+                                        viewMode={queryExecution.viewMode}
+                                        charts={charts}
+                                        activeChart={activeChart}
+                                        onShowGrid={() => queryExecution.setViewMode('grid')}
+                                        onSelectChart={showChart}
+                                        onNewChart={() => setChartModal({ query: queryTree.selectedQuery, chart: null })}
+                                        onEditChart={() => setChartModal({ query: queryTree.selectedQuery, chart: activeChart })}
+                                    />
                                 )}
                             </div>
 
@@ -404,13 +417,13 @@ function App() {
                                 </div>
                             )}
                             <div className="flex-1 overflow-auto">
-                                {queryExecution.viewMode === 'chart' ? (
+                                {queryExecution.viewMode === 'chart' && activeChart ? (
                                     <div className="h-full w-full bg-grid-bg">
                                         <div ref={queryExecution.chartViewRef} className="h-full w-full">
                                             <Suspense fallback={null}>
                                                 <ChartView
                                                     results={queryExecution.results}
-                                                    chartConfig={queryTree.selectedQuery?.chartConfig}
+                                                    chartConfig={activeChart}
                                                 />
                                             </Suspense>
                                         </div>
@@ -488,7 +501,10 @@ function App() {
                             modals.setModal({ type: 'ADD_FOLDER', parentNode: modals.contextMenu.node });
                             modals.setContextMenu(null);
                         }}
-                        onConfigureChart={handleConfigureChart}
+                        onConfigureChart={() => {
+                            setChartModal({ query: modals.contextMenu.node, chart: null });
+                            modals.setContextMenu(null);
+                        }}
                         onEditComment={() => {
                             setCommentModalQuery(modals.contextMenu.node);
                             modals.setContextMenu(null);
@@ -564,12 +580,13 @@ function App() {
                     />
                 )}
 
-                {chartConfigModal && queryTree.selectedQuery && (
+                {chartModal && (
                     <ChartConfigModal
-                        initialConfig={queryTree.selectedQuery.chartConfig}
-                        columns={queryExecution.results?.columns || []}
-                        onSave={handleSaveChartConfig}
-                        onCancel={() => setChartConfigModal(false)}
+                        initialChart={chartModal.chart}
+                        columns={chartModal.query.id === selectedQueryId ? queryExecution.results?.columns || [] : []}
+                        onSave={handleSaveChart}
+                        onDelete={handleDeleteChart}
+                        onCancel={() => setChartModal(null)}
                     />
                 )}
 

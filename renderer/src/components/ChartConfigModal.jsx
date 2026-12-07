@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { newChartId } from '../utils/charts';
 
 const CartesianConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, errors }) => {
     return (
@@ -41,6 +43,17 @@ const CartesianConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, e
             </div>
         </div>
     );
+};
+
+const TYPE_NAMES = {
+    line: 'Line Chart',
+    area: 'Area Chart',
+    stackedArea: 'Stacked Area Chart',
+    bar: 'Bar Chart',
+    pie: 'Pie Chart',
+    doughnut: 'Doughnut Chart',
+    polarArea: 'Polar Area Chart',
+    gauge: 'Gauge',
 };
 
 const CircularConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, errors }) => {
@@ -86,30 +99,29 @@ const CircularConfig = ({ config, setConfig, yColumnsInput, setYColumnsInput, er
     );
 };
 
-const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => {
-    const [config, setConfig] = useState({
+const ChartConfigModal = ({ initialChart, columns = [], onSave, onDelete, onCancel }) => {
+    const editing = Boolean(initialChart);
+    const [config, setConfig] = useState(() => ({
+        name: '',
+        showTitle: true,
         type: 'line',
         xColumn: 0,
         yColumns: [],
-        defaultToChart: false
-    });
-    const [yColumnsInput, setYColumnsInput] = useState('');
+        defaultToChart: false,
+        gaugeMax: 100,
+        ...initialChart,
+    }));
+    const [yColumnsInput, setYColumnsInput] = useState(() => (initialChart?.yColumns || []).join(', '));
     const [errors, setErrors] = useState({});
+    const [confirmDelete, setConfirmDelete] = useState(false);
 
-    useEffect(() => {
-        if (initialConfig) {
-            setConfig({
-                ...initialConfig,
-                defaultToChart: initialConfig.defaultToChart || false
-            });
-            setYColumnsInput(initialConfig.yColumns.join(', '));
-        }
-    }, [initialConfig]);
-
-    const isCircular = ['pie', 'polarArea'].includes(config.type);
+    // One value column, one item per row (slices, gauges)
+    const isCircular = ['pie', 'doughnut', 'polarArea', 'gauge'].includes(config.type);
+    const isGauge = config.type === 'gauge';
 
     const validateConfig = () => {
         const newErrors = {};
+        if (!config.name?.trim()) newErrors.name = 'Give the chart a name';
 
         // Validate X/Label column
         if (config.xColumn < 0) {
@@ -128,7 +140,7 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
         if (yColumns.length === 0) {
             newErrors.yColumns = `At least one ${isCircular ? 'Value' : 'Y'} column is required`;
         } else if (isCircular && yColumns.length > 1) {
-            newErrors.yColumns = `${config.type === 'pie' ? 'Pie' : 'Polar'} chart supports only one value column`;
+            newErrors.yColumns = `${TYPE_NAMES[config.type]} supports only one value column`;
         } else {
             for (const col of yColumns) {
                 if (isNaN(col)) {
@@ -150,6 +162,8 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
             }
         }
 
+        if (isGauge && !(Number(config.gaugeMax) > 0)) newErrors.gaugeMax = 'The maximum must be a number greater than 0';
+
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -165,7 +179,9 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
 
         onSave({
             ...config,
-            yColumns
+            id: config.id || newChartId(),
+            name: config.name.trim(),
+            yColumns,
         });
     };
 
@@ -191,21 +207,29 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
     return (
         <div className="fixed inset-0 bg-modal-overlay flex items-center justify-center z-50">
             <div className="bg-modal-bg border border-modal-border rounded-lg shadow-xl w-[500px] p-6 max-h-[90vh] overflow-y-auto">
-                <h2 className="text-xl font-bold text-modal-text mb-4">Configure Chart</h2>
+                <h2 className="text-xl font-bold text-modal-text mb-4">{editing ? 'Edit Chart' : 'New Chart'}</h2>
 
                 <div className="space-y-4">
-                    {/* Chart Title */}
+                    {/* Chart name: shown in the chart list and, optionally, as the chart title */}
                     <div>
-                        <label className="block text-sm font-medium text-modal-text-muted mb-1">
-                            Chart Title (Optional)
-                        </label>
+                        <label className="block text-sm font-medium text-modal-text-muted mb-1">Name</label>
                         <input
                             type="text"
-                            value={config.title || ''}
-                            onChange={(e) => setConfig({ ...config, title: e.target.value })}
-                            placeholder="Enter chart title..."
+                            autoFocus
+                            value={config.name}
+                            onChange={(e) => setConfig({ ...config, name: e.target.value })}
+                            placeholder="e.g. Orders by month"
                             className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                         />
+                        {errors.name && <p className="text-xs text-danger mt-1">{errors.name}</p>}
+                        <label className="flex items-center gap-2 mt-2 text-sm text-modal-text select-none cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={config.showTitle !== false}
+                                onChange={(e) => setConfig({ ...config, showTitle: e.target.checked })}
+                            />
+                            Show the name as chart title
+                        </label>
                     </div>
 
                     {/* Chart Type */}
@@ -216,13 +240,26 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
                             onChange={(e) => setConfig({ ...config, type: e.target.value })}
                             className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                         >
-                            <option value="line">Line Chart</option>
-                            <option value="area">Area Chart</option>
-                            <option value="bar">Bar Chart</option>
-                            <option value="pie">Pie Chart</option>
-                            <option value="polarArea">Polar Area Chart</option>
+                            {Object.entries(TYPE_NAMES).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                            ))}
                         </select>
                     </div>
+
+                    {isGauge && (
+                        <div>
+                            <label className="block text-sm font-medium text-modal-text-muted mb-1">Maximum value</label>
+                            <input
+                                type="number"
+                                min="0"
+                                value={config.gaugeMax}
+                                onChange={(e) => setConfig({ ...config, gaugeMax: e.target.value === '' ? '' : Number(e.target.value) })}
+                                className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
+                            />
+                            <p className="text-xs text-modal-text-muted mt-1">One gauge per row: value ÷ maximum (100 for percentages).</p>
+                            {errors.gaugeMax && <p className="text-xs text-danger mt-1">{errors.gaugeMax}</p>}
+                        </div>
+                    )}
 
                     {/* Default View Preference */}
                     <div className="flex items-center gap-2">
@@ -234,7 +271,7 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
                             className="rounded bg-modal-input-bg border-modal-input-border text-modal-button-primary-bg focus:ring-modal-button-primary-bg"
                         />
                         <label htmlFor="defaultToChart" className="text-sm font-medium text-modal-text cursor-pointer select-none">
-                            Execute as Chart by default
+                            Open this chart by default when the query is selected
                         </label>
                     </div>
 
@@ -281,7 +318,17 @@ const ChartConfigModal = ({ initialConfig, columns = [], onSave, onCancel }) => 
                     </div>
                 </div>
 
-                <div className="flex justify-end gap-2 mt-6">
+                <div className="flex justify-end items-center gap-2 mt-6">
+                    {editing && onDelete && (
+                        <button
+                            type="button"
+                            onClick={() => (confirmDelete ? onDelete(config.id) : setConfirmDelete(true))}
+                            onBlur={() => setConfirmDelete(false)}
+                            className={`mr-auto flex items-center gap-1.5 px-3 py-2 text-sm rounded transition-colors ${confirmDelete ? 'bg-danger text-white' : 'text-danger hover:bg-surface-hover'}`}
+                        >
+                            <Trash2 size={14} /> {confirmDelete ? 'Click again to delete' : 'Delete chart'}
+                        </button>
+                    )}
                     <button
                         onClick={onCancel}
                         className="px-4 py-2 bg-transparent border border-modal-input-border text-modal-text-secondary hover:bg-modal-button-secondary-bg transition-colors text-sm font-medium rounded"
