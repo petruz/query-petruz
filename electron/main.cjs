@@ -5,8 +5,12 @@ const { existsSync } = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
 const { pathToFileURL } = require('node:url');
+const { createVault } = require('./vault.cjs');
 
 let sidecar;
+let vault;
+// Sidecar methods whose params carry connection credentials, filled in from the vault.
+const CREDENTIAL_METHODS = new Set(['connection:connect', 'connection:test']);
 let nextRequestId = 1;
 const pending = new Map();
 // Slightly above the sidecar's own 60s statement timeout so a stuck request always surfaces an error.
@@ -293,9 +297,24 @@ function createWindow() {
 
 app.whenReady().then(() => {
     startSidecar();
+    vault = createVault(app.getPath('userData'));
     ipcMain.handle('query-petruz:invoke', (event, method, params) => {
         if (!isTrustedSender(event)) throw new Error('Untrusted sender.');
-        return invoke(method, params);
+        return invoke(method, CREDENTIAL_METHODS.has(method) ? vault.withSecrets(params) : params);
+    });
+    const vaultActions = {
+        status: () => vault.status(),
+        create: (master, remember) => vault.create(master, remember),
+        unlock: (master, remember) => vault.unlock(master, remember),
+        reset: () => vault.reset(),
+        setSecrets: (id, values) => vault.setSecrets(id, values),
+        deleteSecrets: (id) => vault.deleteSecrets(id),
+        savedFlags: (ids) => vault.savedFlags(ids),
+    };
+    ipcMain.handle('query-petruz:vault', (event, action, ...args) => {
+        if (!isTrustedSender(event)) throw new Error('Untrusted sender.');
+        if (!Object.hasOwn(vaultActions, action)) throw new Error('Unsupported vault action.');
+        return vaultActions[action](...args);
     });
     ipcMain.handle('query-petruz:import-jdbc-driver', (event) => {
         if (!isTrustedSender(event)) throw new Error('Untrusted sender.');

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { queryPetruzApi } from '../services/queryPetruzApi';
+import { vaultApi, stripSecrets, moveSecretsToVault } from '../services/vault';
 
 /**
  * Custom hook to manage database connections
@@ -85,8 +86,13 @@ export function useConnections() {
         if (errorMsg) setConnectionError(errorMsg);
     }, []);
 
+    // Passwords go to the encrypted vault; localStorage only keeps the non-secret fields.
+    const storeSecrets = (id, formData) =>
+        vaultApi.setSecrets(id, { password: formData.password, sshPassword: formData.sshPassword });
+
     const handleSaveConnection = async (formData) => {
-        const newConn = { ...formData, id: uuidv4() };
+        const newConn = stripSecrets({ ...formData, id: uuidv4() });
+        await storeSecrets(newConn.id, formData);
         const newConnections = [...connections, newConn];
         setConnections(newConnections);
         localStorage.setItem('qm_connections', JSON.stringify(newConnections));
@@ -95,8 +101,9 @@ export function useConnections() {
     };
 
     const handleEditConnection = async (id, formData) => {
+        await storeSecrets(id, formData);
         const updatedConnections = connections.map(conn =>
-            conn.id === id ? { ...formData, id } : conn
+            conn.id === id ? stripSecrets({ ...formData, id }) : conn
         );
         setConnections(updatedConnections);
         localStorage.setItem('qm_connections', JSON.stringify(updatedConnections));
@@ -116,6 +123,7 @@ export function useConnections() {
 
     const handleDeleteConnection = async (id) => {
         if (window.confirm('Are you sure you want to delete this connection?')) {
+            await vaultApi.deleteSecrets(id);
             const updatedConnections = connections.filter(c => c.id !== id);
             setConnections(updatedConnections);
             localStorage.setItem('qm_connections', JSON.stringify(updatedConnections));
@@ -163,7 +171,9 @@ export function useConnections() {
             reader.onload = async (event) => {
                 try {
                     const json = JSON.parse(event.target.result);
-                    const loadedConnections = json;
+                    if (!Array.isArray(json)) throw new Error('Invalid connections file');
+                    // Older exports may contain plaintext passwords: move them into the vault.
+                    const loadedConnections = await moveSecretsToVault(json);
                     setConnections(loadedConnections);
                     localStorage.setItem('qm_connections', JSON.stringify(loadedConnections));
                     if (loadedConnections.length > 0) {

@@ -1,5 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { queryPetruzApi } from '../services/queryPetruzApi';
+import { vaultApi } from '../services/vault';
+
+const passwordInputClass = 'w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent';
+
+/**
+ * Password input for a secret kept in the vault: the saved value is never shown, it can only be
+ * replaced (type a new one) or removed. Leaving the field empty keeps the saved password.
+ */
+const SecretField = ({ label, name, value, onChange, saved, removed, onRemove, onUndoRemove, disabled, placeholder }) => (
+    <div>
+        <div className="flex items-center justify-between mb-1">
+            <label className="block text-sm font-medium text-modal-text-muted">{label}</label>
+            {saved && !removed && !value && (
+                <button type="button" onClick={onRemove} disabled={disabled} className="text-xs text-modal-text-muted hover:text-danger">
+                    Remove
+                </button>
+            )}
+            {removed && (
+                <button type="button" onClick={onUndoRemove} disabled={disabled} className="text-xs text-modal-text-muted hover:text-modal-text">
+                    Undo
+                </button>
+            )}
+        </div>
+        <input
+            name={name}
+            type="password"
+            autoComplete="new-password"
+            value={value}
+            onChange={onChange}
+            disabled={disabled || removed}
+            className={passwordInputClass}
+            placeholder={removed ? 'Will be removed' : (saved ? '•••••••• saved — type to replace' : placeholder)}
+        />
+    </div>
+);
 
 const DATABASE_TYPES = [
     {
@@ -75,6 +110,17 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
     const [testStatus, setTestStatus] = useState(null);
     const [availableDrivers, setAvailableDrivers] = useState([]);
     const [loadingDrivers, setLoadingDrivers] = useState(true);
+    // Which passwords are saved in the vault for the connection being edited, and which the
+    // user asked to remove (sent as null).
+    const [savedSecrets, setSavedSecrets] = useState({ password: false, sshPassword: false });
+    const [removedSecrets, setRemovedSecrets] = useState({ password: false, sshPassword: false });
+
+    useEffect(() => {
+        if (!initialData?.id) return;
+        vaultApi.savedFlags([initialData.id])
+            .then((flags) => setSavedSecrets(flags[initialData.id] || { password: false, sshPassword: false }))
+            .catch((error) => console.error('Failed to read saved password state:', error));
+    }, [initialData]);
 
     // Fetch available drivers on mount
     useEffect(() => {
@@ -122,7 +168,8 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                 sshHost: initialData.sshHost || '',
                 sshPort: initialData.sshPort || '22',
                 sshUser: initialData.sshUser || '',
-                sshPassword: initialData.sshPassword || ''
+                password: '',
+                sshPassword: ''
             });
         }
     }, [initialData]);
@@ -156,10 +203,13 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
         const url = getJdbcUrl(formData, dbConfig);
 
         return {
+            // The id lets the main process fill in the saved passwords (e.g. for Test Connection).
+            ...(initialData?.id ? { id: initialData.id } : {}),
             name: formData.name,
             url,
             username: formData.username,
-            password: formData.password,
+            // '' keeps the saved password, null removes it, any other value replaces it.
+            password: removedSecrets.password ? null : formData.password,
             driverClassName: dbConfig.driverClass,
             // Store these for future edits
             dbType: formData.dbType,
@@ -172,7 +222,7 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
             sshHost: formData.sshHost,
             sshPort: formData.sshPort,
             sshUser: formData.sshUser,
-            sshPassword: formData.sshPassword
+            sshPassword: removedSecrets.sshPassword ? null : formData.sshPassword
         };
     };
 
@@ -377,16 +427,16 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                         className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
                                     />
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-modal-text-muted mb-1">Password</label>
-                                    <input
-                                        name="password"
-                                        type="password"
-                                        value={formData.password}
-                                        onChange={handleChange}
-                                        className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
-                                    />
-                                </div>
+                                <SecretField
+                                    label="Password"
+                                    name="password"
+                                    value={formData.password}
+                                    onChange={handleChange}
+                                    saved={savedSecrets.password}
+                                    removed={removedSecrets.password}
+                                    onRemove={() => setRemovedSecrets(r => ({ ...r, password: true }))}
+                                    onUndoRemove={() => setRemovedSecrets(r => ({ ...r, password: false }))}
+                                />
 
                                 {selectedDb && (
                                     <div className="text-xs text-modal-text-muted bg-modal-input-bg p-2 rounded">
@@ -451,18 +501,18 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                                         />
                                     </div>
 
-                                    <div>
-                                        <label className="block text-sm font-medium text-modal-text-muted mb-1">SSH Password</label>
-                                        <input
-                                            name="sshPassword"
-                                            type="password"
-                                            value={formData.sshPassword}
-                                            onChange={handleChange}
-                                            disabled={!formData.useSsh}
-                                            className="w-full bg-modal-input-bg border border-modal-input-border rounded px-3 py-2 text-modal-input-text focus:outline-none focus:border-accent"
-                                            placeholder="password"
-                                        />
-                                    </div>
+                                    <SecretField
+                                        label="SSH Password"
+                                        name="sshPassword"
+                                        value={formData.sshPassword}
+                                        onChange={handleChange}
+                                        disabled={!formData.useSsh}
+                                        placeholder="password"
+                                        saved={savedSecrets.sshPassword}
+                                        removed={removedSecrets.sshPassword}
+                                        onRemove={() => setRemovedSecrets(r => ({ ...r, sshPassword: true }))}
+                                        onUndoRemove={() => setRemovedSecrets(r => ({ ...r, sshPassword: false }))}
+                                    />
 
                                     <div className="text-xs text-modal-text-muted bg-modal-input-bg p-2 rounded">
                                         <div><strong>Note:</strong> SSH Tunnel will be established before connecting to the database.</div>
