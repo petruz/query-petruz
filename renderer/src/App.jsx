@@ -29,6 +29,7 @@ import { useQueryExecution } from './hooks/useQueryExecution';
 import { useQueryTree } from './hooks/useQueryTree';
 import { useHotkeys, MOD_LABEL } from './hooks/useHotkeys';
 import { queryPetruzApi, desktopShell } from './services/queryPetruzApi';
+import { dbTypeOf } from './utils/dbType';
 
 // Chart.js is only needed in chart view: load it on demand.
 const ChartView = lazy(() => import('./components/ChartView'));
@@ -269,6 +270,7 @@ function App() {
             label: conn.name,
             hint: conn.id === connections.activeConnectionId ? 'active · reconnect' : 'connect',
             icon: Database,
+            dbType: dbTypeOf(conn), // shown as the database logo
             run: () => handleConnectionChange(conn.id),
         }));
 

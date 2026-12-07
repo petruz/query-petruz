@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, CornerDownLeft } from 'lucide-react';
 import clsx from 'clsx';
+import DbLogo from './DbLogo';
 
 const GROUP_ORDER = ['Commands', 'Queries', 'Connections'];
 const MAX_RESULTS = 60;
@@ -137,7 +138,9 @@ const CommandPalette = ({ items, onClose }) => {
                                     onMouseMove={() => setActiveIndex(index)}
                                     onClick={() => runItem(item)}
                                 >
-                                    {Icon && <Icon size={14} className={clsx('flex-shrink-0', isActive ? 'text-accent-text' : 'text-fg-faint')} />}
+                                    {item.dbType
+                                        ? <DbLogo type={item.dbType} size={14} />
+                                        : Icon && <Icon size={14} className={clsx('flex-shrink-0', isActive ? 'text-accent-text' : 'text-fg-faint')} />}
                                     <span className={clsx('truncate', isActive && 'text-fg')}>{item.label}</span>
                                     {item.hint && <span className="truncate text-xs text-fg-faint">{item.hint}</span>}
                                     <span className="flex-1" />
