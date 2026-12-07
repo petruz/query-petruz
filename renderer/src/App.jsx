@@ -32,7 +32,7 @@ import { queryPetruzApi, desktopShell } from './services/queryPetruzApi';
 
 function App() {
     // Theme
-    const { theme, availableThemes, switchTheme } = useTheme();
+    const { theme, switchTheme } = useTheme();
 
     // Custom hooks
     const layout = useLayout();
@@ -155,9 +155,6 @@ function App() {
         onSaveConnections: connections.handleSaveConnectionsToFile,
         onAbout: () => modals.setAboutModal(true),
         onOpenSettings: () => modals.setSettingsModal(true),
-        currentTheme: theme,
-        availableThemes,
-        onThemeChange: switchTheme,
     };
 
     // Native macOS menu → same handlers as the in-app menu bar.
@@ -176,11 +173,10 @@ function App() {
             'about': m.onAbout,
             'settings': m.onOpenSettings,
         };
-        if (action.startsWith('theme:')) m.onThemeChange(action.slice('theme:'.length));
-        else actions[action]?.();
+        actions[action]?.();
     }), []);
 
-    // Keep native chrome (menu radio, window controls overlay) in sync with the theme
+    // Keep native chrome (window background, controls overlay) in sync with the mode
     useEffect(() => {
         desktopShell.setTheme(theme);
     }, [theme]);
@@ -241,7 +237,7 @@ function App() {
             { id: 'cmd:save-library', label: 'Save library', icon: FolderDown, run: queryTree.handleSaveLibrary },
             { id: 'cmd:load-connections', label: 'Load connections', icon: Upload, run: connections.handleLoadConnectionsFromFile },
             { id: 'cmd:save-connections', label: 'Save connections', icon: Download, run: connections.handleSaveConnectionsToFile },
-            { id: 'cmd:theme', label: `Switch to ${otherTheme} theme`, icon: SunMoon, run: () => switchTheme(otherTheme) },
+            { id: 'cmd:theme', label: `Switch to ${otherTheme} mode`, icon: SunMoon, run: () => switchTheme(otherTheme) },
             { id: 'cmd:settings', label: 'Settings', icon: Settings, run: () => modals.setSettingsModal(true) },
             { id: 'cmd:about', label: 'About l.s.d.b', icon: Info, run: () => modals.setAboutModal(true) },
         ].map((c) => ({ ...c, group: 'Commands' }));

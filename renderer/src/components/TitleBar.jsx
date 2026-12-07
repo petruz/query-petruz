@@ -80,7 +80,7 @@ const TitleBar = ({
             <button
                 onClick={onExecute}
                 disabled={!canExecute}
-                className="flex items-center gap-1.5 h-7 px-3 rounded bg-accent hover:bg-accent-hover disabled:bg-surface-hover disabled:text-fg-faint text-accent-fg text-[13px] font-medium transition-colors shadow-sm"
+                className="flex items-center gap-1.5 h-7 px-3 rounded bg-primary hover:bg-primary-hover disabled:bg-surface-hover disabled:text-fg-faint text-primary-fg text-[13px] font-medium transition-colors shadow-sm"
                 title={`Execute (${MOD_LABEL}↵)`}
             >
                 <Play size={13} className="fill-current" />

@@ -40,6 +40,11 @@
   --accent-soft: rgba(139, 92, 246, 0.16);
   --accent-text: #b79cfb;        /* accent used as text on dark surfaces */
 
+  /* ----- Primary buttons (Execute, dialogs): pastel, low saturation ----- */
+  --primary: #c3b7ec;
+  --primary-hover: #b2a4e4;
+  --primary-fg: #17181d;
+
   /* ----- Status ----- */
   --success: #34d399;
   --success-soft: rgba(52, 211, 153, 0.12);
@@ -55,7 +60,7 @@
   --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", Menlo, Consolas, monospace;
 
   /* ----- Syntax ----- */
-  --syn-keyword: #b79cfb;
+  --syn-keyword: var(--accent-text);
   --syn-string: #86d4a3;
   --syn-number: #f5b971;
   --syn-comment: #6b6d78;
@@ -85,6 +90,10 @@
   --accent-soft: rgba(124, 58, 237, 0.10);
   --accent-text: #6d28d9;
 
+  --primary: #c9bdf0;
+  --primary-hover: #b9aae9;
+  --primary-fg: #17181c;
+
   --success: #059669;
   --success-soft: rgba(5, 150, 105, 0.10);
   --warning: #b45309;
@@ -92,12 +101,113 @@
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.08);
 
-  --syn-keyword: #7c3aed;
+  --syn-keyword: var(--accent-text);
   --syn-string: #047857;
   --syn-number: #b45309;
   --syn-comment: #8d8f9a;
   --syn-function: #0369a1;
   --syn-punct: #5c5e6a;
+}
+
+/* ===================================
+   Accent themes
+   ===================================
+   Selected in Settings, applied as data-accent on <html>.
+   Violet is the default defined above. Each accent has a dark and a light variant;
+   the light rule is more specific so it wins in light mode.
+*/
+[data-accent="amber"] {
+  --accent: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-fg: #1a1305;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-text: #fbbf24;
+  --primary: #ecd09f;
+  --primary-hover: #e3c189;
+  --primary-fg: #1d1a14;
+  --syn-number: #f9a8d4;   /* keep numbers distinct from amber keywords */
+}
+
+[data-theme="light"][data-accent="amber"] {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(217, 119, 6, 0.10);
+  --accent-text: #b45309;
+  --primary: #f0cf96;
+  --primary-hover: #e8c07e;
+  --primary-fg: #1d1a14;
+  --syn-number: #be185d;
+}
+
+[data-accent="green"] {
+  --accent: #22c55e;
+  --accent-hover: #16a34a;
+  --accent-fg: #06210f;
+  --accent-soft: rgba(34, 197, 94, 0.14);
+  --accent-text: #4ade80;
+  --primary: #addcbb;
+  --primary-hover: #9bd2ab;
+  --primary-fg: #131a15;
+  --syn-string: #e5c07b;   /* keep strings distinct from green keywords */
+}
+
+[data-theme="light"][data-accent="green"] {
+  --accent: #16a34a;
+  --accent-hover: #15803d;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(22, 163, 74, 0.10);
+  --accent-text: #15803d;
+  --primary: #a3d8b2;
+  --primary-hover: #92cea3;
+  --primary-fg: #131a15;
+  --syn-string: #a16207;
+}
+
+[data-accent="teal"] {
+  --accent: #14b8a6;
+  --accent-hover: #0d9488;
+  --accent-fg: #042f2b;
+  --accent-soft: rgba(20, 184, 166, 0.15);
+  --accent-text: #2dd4bf;
+  --primary: #a4d9d1;
+  --primary-hover: #92cfc6;
+  --primary-fg: #121a19;
+  --syn-string: #e5c07b;
+}
+
+[data-theme="light"][data-accent="teal"] {
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(13, 148, 136, 0.10);
+  --accent-text: #0f766e;
+  --primary: #98d4cb;
+  --primary-hover: #86cac0;
+  --primary-fg: #121a19;
+  --syn-string: #a16207;
+}
+
+[data-accent="blue"] {
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-text: #60a5fa;
+  --primary: #b0c6ef;
+  --primary-hover: #9eb8ea;
+  --primary-fg: #14171d;
+}
+
+[data-theme="light"][data-accent="blue"] {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --accent-text: #1d4ed8;
+  --primary: #a8c0f0;
+  --primary-hover: #95b1eb;
+  --primary-fg: #14171d;
 }
 
 /* ===================================
@@ -125,9 +235,9 @@
   --editor-border: var(--line);
   --editor-header-bg: var(--surface-1);
   --editor-header-text: var(--fg-muted);
-  --editor-button-bg: var(--accent);
-  --editor-button-hover: var(--accent-hover);
-  --editor-button-text: var(--accent-fg);
+  --editor-button-bg: var(--primary);
+  --editor-button-hover: var(--primary-hover);
+  --editor-button-text: var(--primary-fg);
   --editor-button-disabled: var(--surface-hover);
 
   /* Results grid */
@@ -185,11 +295,11 @@
   --modal-input-bg: var(--surface-0);
   --modal-input-border: var(--line-strong);
   --modal-input-text: var(--fg);
-  --modal-button-primary-bg: var(--accent);
-  --modal-button-primary-hover: var(--accent-hover);
+  --modal-button-primary-bg: var(--primary);
+  --modal-button-primary-hover: var(--primary-hover);
   --modal-button-secondary-bg: var(--surface-hover);
   --modal-button-secondary-hover: var(--line-strong);
-  --modal-button-text: var(--accent-fg);
+  --modal-button-text: var(--primary-fg);
   --modal-button-secondary-text: var(--fg);
   --modal-link: var(--accent-text);
   --modal-link-hover: var(--accent);

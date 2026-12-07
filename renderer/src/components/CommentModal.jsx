@@ -19,14 +19,14 @@ const CommentModal = ({ initialValue, onSave, onCancel }) => {
                         <button
                             type="button"
                             onClick={() => setActiveTab('write')}
-                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'write' ? 'bg-accent text-accent-fg font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
+                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'write' ? 'bg-primary text-primary-fg font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
                         >
                             Write
                         </button>
                         <button
                             type="button"
                             onClick={() => setActiveTab('preview')}
-                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'preview' ? 'bg-accent text-accent-fg font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
+                            className={`px-3 py-1 rounded transition-colors ${activeTab === 'preview' ? 'bg-primary text-primary-fg font-medium' : 'text-modal-text-secondary hover:text-modal-text'}`}
                         >
                             Preview
                         </button>

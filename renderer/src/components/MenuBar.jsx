@@ -126,7 +126,7 @@ const MenuDropdown = ({ label, items }) => {
     );
 };
 
-const MenuBar = ({ onOpenLibrary, onSaveLibrary, onNewConnection, onLoadConnections, onSaveConnections, onImportDriver, onAbout, onOpenSettings, currentTheme, availableThemes, onThemeChange }) => {
+const MenuBar = ({ onOpenLibrary, onSaveLibrary, onNewConnection, onLoadConnections, onSaveConnections, onImportDriver, onAbout, onOpenSettings }) => {
     return (
         <div className="flex items-center select-none">
             <MenuDropdown
@@ -148,14 +148,6 @@ const MenuBar = ({ onOpenLibrary, onSaveLibrary, onNewConnection, onLoadConnecti
             <MenuDropdown
                 label="Options"
                 items={[
-                    {
-                        label: 'Theme',
-                        submenu: availableThemes?.map(theme => ({
-                            label: theme,
-                            isActive: theme === currentTheme,
-                            onClick: () => onThemeChange?.(theme)
-                        })) || []
-                    },
                     { label: 'Settings', onClick: onOpenSettings },
                 ]}
             />

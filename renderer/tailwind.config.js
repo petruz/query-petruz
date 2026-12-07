@@ -42,6 +42,11 @@ module.exports = {
                     soft: 'var(--accent-soft)',
                     text: 'var(--accent-text)',
                 },
+                primary: {
+                    DEFAULT: 'var(--primary)',
+                    hover: 'var(--primary-hover)',
+                    fg: 'var(--primary-fg)',
+                },
                 success: { DEFAULT: 'var(--success)', soft: 'var(--success-soft)' },
                 warning: { DEFAULT: 'var(--warning)', soft: 'var(--warning-soft)' },
                 danger: { DEFAULT: 'var(--danger)', soft: 'var(--danger-soft)' },

@@ -116,12 +116,6 @@ function buildMacMenu() {
     const item = (label, action, extra = {}) => ({ label, click: () => sendMenuAction(action), ...extra });
     // Shortcut shown in the menu but handled by the renderer (works inside the SQL editor too)
     const shortcut = (label, action, accelerator) => item(label, action, { accelerator, registerAccelerator: false });
-    const themeItem = (label, theme) => ({
-        label,
-        type: 'radio',
-        checked: currentTheme === theme,
-        click: () => sendMenuAction(`theme:${theme}`),
-    });
     const template = [
         {
             label: 'l.s.d.b',
@@ -171,8 +165,6 @@ function buildMacMenu() {
                 shortcut('Toggle Sidebar', 'toggle-sidebar', 'Cmd+B'),
                 item('Toggle Editor', 'toggle-editor'),
                 { type: 'separator' },
-                { label: 'Theme', submenu: [themeItem('Dark', 'dark'), themeItem('Light', 'light')] },
-                { type: 'separator' },
                 { role: 'reload' },
                 { role: 'toggleDevTools' },
                 { type: 'separator' },
@@ -187,9 +179,7 @@ function buildMacMenu() {
 function applyTheme(theme) {
     if (!THEME_CHROME[theme]) return;
     currentTheme = theme;
-    if (isMac) {
-        buildMacMenu();
-    } else if (mainWindow && !mainWindow.isDestroyed()) {
+    if (!isMac && mainWindow && !mainWindow.isDestroyed()) {
         const { color, symbolColor } = THEME_CHROME[theme];
         mainWindow.setTitleBarOverlay?.({ color, symbolColor, height: TITLE_BAR_HEIGHT });
     }
