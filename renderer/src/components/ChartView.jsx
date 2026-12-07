@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { useTheme } from '../context/ThemeContext';
 import { Line, Bar, Pie, PolarArea } from 'react-chartjs-2';
 import {
     Chart as ChartJS,
@@ -31,18 +32,26 @@ ChartJS.register(
 );
 
 const CHART_COLORS = [
-    '#3b82f6', // Blue
+    '#8b5cf6', // Purple (accent)
     '#10b981', // Green
     '#f59e0b', // Amber
+    '#3b82f6', // Blue
     '#ef4444', // Red
-    '#8b5cf6', // Purple
     '#ec4899', // Pink
     '#06b6d4', // Cyan
     '#f97316', // Orange
 ];
 
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 const ChartView = ({ results, chartConfig }) => {
     const chartRef = useRef(null);
+    // Re-render on theme change so axis/legend colors follow the design tokens
+    const { theme } = useTheme();
+    const textColor = cssVar('--fg-muted');
+    const titleColor = cssVar('--fg');
+    const gridColor = cssVar('--line');
+    const sliceBorder = cssVar('--surface-0');
 
     if (!results || !results.rows || results.rows.length === 0) {
         return (
@@ -64,7 +73,7 @@ const ChartView = ({ results, chartConfig }) => {
     const maxCol = results.columns.length - 1;
     if (chartConfig.xColumn < 0 || chartConfig.xColumn > maxCol) {
         return (
-            <div className="flex items-center justify-center h-full text-red-400">
+            <div className="flex items-center justify-center h-full text-danger">
                 Invalid X column index: {chartConfig.xColumn}. Must be between 0 and {maxCol}.
             </div>
         );
@@ -73,7 +82,7 @@ const ChartView = ({ results, chartConfig }) => {
     for (const yCol of chartConfig.yColumns) {
         if (yCol < 0 || yCol > maxCol) {
             return (
-                <div className="flex items-center justify-center h-full text-red-400">
+                <div className="flex items-center justify-center h-full text-danger">
                     Invalid Y column index: {yCol}. Must be between 0 and {maxCol}.
                 </div>
             );
@@ -101,7 +110,7 @@ const ChartView = ({ results, chartConfig }) => {
                 return value !== null && value !== undefined ? Number(value) : null;
             }),
             backgroundColor: results.rows.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]),
-            borderColor: '#ffffff', // White border for separation
+            borderColor: sliceBorder, // Canvas-colored border for separation
             borderWidth: 1,
         }];
     } else {
@@ -138,7 +147,7 @@ const ChartView = ({ results, chartConfig }) => {
             title: {
                 display: !!chartConfig.title,
                 text: chartConfig.title,
-                color: 'rgb(209, 213, 219)', // text-gray-300
+                color: titleColor,
                 font: {
                     size: 16,
                     weight: 'bold'
@@ -150,7 +159,7 @@ const ChartView = ({ results, chartConfig }) => {
             legend: {
                 position: 'top',
                 labels: {
-                    color: 'rgb(209, 213, 219)', // text-gray-300
+                    color: textColor,
                     font: {
                         size: 12
                     }
@@ -167,29 +176,29 @@ const ChartView = ({ results, chartConfig }) => {
             r: {
                 ticks: {
                     backdropColor: 'transparent',
-                    color: 'rgb(156, 163, 175)'
+                    color: textColor
                 },
                 grid: {
-                    color: 'rgba(75, 85, 99, 0.3)'
+                    color: gridColor
                 }
             }
         } : {
             x: {
                 ticks: {
-                    color: 'rgb(156, 163, 175)', // text-gray-400
+                    color: textColor,
                     maxRotation: 45,
                     minRotation: 0
                 },
                 grid: {
-                    color: 'rgba(75, 85, 99, 0.3)' // gray-600 with opacity
+                    color: gridColor
                 }
             },
             y: {
                 ticks: {
-                    color: 'rgb(156, 163, 175)' // text-gray-400
+                    color: textColor
                 },
                 grid: {
-                    color: 'rgba(75, 85, 99, 0.3)' // gray-600 with opacity
+                    color: gridColor
                 }
             }
         },
@@ -204,19 +213,19 @@ const ChartView = ({ results, chartConfig }) => {
         <div className="w-full h-full p-4">
             <div className="w-full h-full">
                 {(chartConfig.type === 'line' || chartConfig.type === 'area') ? (
-                    <Line ref={chartRef} data={data} options={options} />
+                    <Line key={theme} ref={chartRef} data={data} options={options} />
                 ) : chartConfig.type === 'bar' ? (
-                    <Bar ref={chartRef} data={data} options={options} />
+                    <Bar key={theme} ref={chartRef} data={data} options={options} />
                 ) : chartConfig.type === 'pie' ? (
                     <div className="relative w-full h-full flex justify-center">
                         <div className="w-full max-w-2xl">
-                            <Pie ref={chartRef} data={data} options={options} />
+                            <Pie key={theme} ref={chartRef} data={data} options={options} />
                         </div>
                     </div>
                 ) : (
                     <div className="relative w-full h-full flex justify-center">
                         <div className="w-full max-w-2xl">
-                            <PolarArea ref={chartRef} data={data} options={options} />
+                            <PolarArea key={theme} ref={chartRef} data={data} options={options} />
                         </div>
                     </div>
                 )}

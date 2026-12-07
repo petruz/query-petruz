@@ -45,7 +45,7 @@ const MenuDropdown = ({ label, items }) => {
     return (
         <div className="relative" ref={dropdownRef}>
             <button
-                className={`px-3 py-1 text-sm text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] rounded flex items-center gap-1 transition-colors ${isOpen ? 'bg-[var(--menu-hover-bg)] text-[var(--menu-hover-text)]' : ''}`}
+                className={`px-2 py-1 text-[13px] text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] rounded flex items-center gap-1 transition-colors ${isOpen ? 'bg-[var(--menu-hover-bg)] text-[var(--menu-hover-text)]' : ''}`}
                 onClick={() => {
                     clearSubmenuTimeout();
                     setIsOpen(!isOpen);
@@ -56,7 +56,7 @@ const MenuDropdown = ({ label, items }) => {
             </button>
 
             {isOpen && (
-                <div className="absolute top-full left-0 mt-1 w-48 bg-[var(--menu-dropdown-bg)] border border-[var(--menu-dropdown-border)] rounded shadow-lg z-50 py-1">
+                <div className="absolute top-full left-0 mt-1 w-48 bg-[var(--menu-dropdown-bg)] border border-[var(--menu-dropdown-border)] rounded-lg shadow-xl shadow-black/30 z-50 py-1">
                     {items.map((item, index) => (
                         item.submenu ? (
                             <div
@@ -71,7 +71,7 @@ const MenuDropdown = ({ label, items }) => {
                                         clearSubmenuTimeout();
                                         setOpenSubmenu(openSubmenu === index ? null : index);
                                     }}
-                                    className="w-full text-left px-4 py-2 text-sm text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] transition-colors flex items-center justify-between"
+                                    className="w-full text-left px-3 py-1.5 text-[13px] text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] transition-colors flex items-center justify-between"
                                 >
                                     {item.label}
                                     <span className="text-xs">▶</span>
@@ -83,12 +83,12 @@ const MenuDropdown = ({ label, items }) => {
                                         onMouseEnter={() => handleMouseEnterSubmenu(index)}
                                         onMouseLeave={handleMouseLeaveSubmenu}
                                     >
-                                        <div className="w-40 bg-[var(--menu-dropdown-bg)] border border-[var(--menu-dropdown-border)] rounded shadow-lg py-1">
+                                        <div className="w-40 bg-[var(--menu-dropdown-bg)] border border-[var(--menu-dropdown-border)] rounded-lg shadow-xl shadow-black/30 py-1">
                                             {item.submenu.map((subItem, subIndex) => (
                                                 <button
                                                     key={subIndex}
                                                     type="button"
-                                                    className="w-full text-left px-4 py-2 text-sm text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] transition-colors flex items-center justify-between"
+                                                    className="w-full text-left px-3 py-1.5 text-[13px] text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] transition-colors flex items-center justify-between"
                                                     onClick={() => {
                                                         clearSubmenuTimeout();
                                                         subItem.onClick?.();
@@ -97,7 +97,7 @@ const MenuDropdown = ({ label, items }) => {
                                                     }}
                                                 >
                                                     <span className="capitalize">{subItem.label}</span>
-                                                    {subItem.isActive && <Check size={14} className="text-blue-400" />}
+                                                    {subItem.isActive && <Check size={14} className="text-accent-text" />}
                                                 </button>
                                             ))}
                                         </div>
@@ -108,7 +108,7 @@ const MenuDropdown = ({ label, items }) => {
                             <button
                                 key={index}
                                 type="button"
-                                className="w-full text-left px-4 py-2 text-sm text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] transition-colors"
+                                className="w-full text-left px-3 py-1.5 text-[13px] text-[var(--menu-text)] hover:bg-[var(--menu-hover-bg)] hover:text-[var(--menu-hover-text)] transition-colors"
                                 onClick={() => {
                                     clearSubmenuTimeout();
                                     item.onClick?.();
@@ -126,9 +126,9 @@ const MenuDropdown = ({ label, items }) => {
     );
 };
 
-const MenuBar = ({ onOpenLibrary, onSaveLibrary, onNewConnection, onLoadConnections, onSaveConnections, onImportDriver, onAbout, onOpenSettings, currentTheme, availableThemes, onThemeChange }) => {
+const MenuBar = ({ onOpenLibrary, onSaveLibrary, onNewConnection, onLoadConnections, onSaveConnections, onImportDriver, onAbout, onOpenSettings }) => {
     return (
-        <div className="flex items-center px-2 py-1 bg-[var(--menu-bg)] border-b border-[var(--menu-border)] select-none">
+        <div className="flex items-center select-none">
             <MenuDropdown
                 label="File"
                 items={[
@@ -148,14 +148,6 @@ const MenuBar = ({ onOpenLibrary, onSaveLibrary, onNewConnection, onLoadConnecti
             <MenuDropdown
                 label="Options"
                 items={[
-                    {
-                        label: 'Theme',
-                        submenu: availableThemes?.map(theme => ({
-                            label: theme,
-                            isActive: theme === currentTheme,
-                            onClick: () => onThemeChange?.(theme)
-                        })) || []
-                    },
                     { label: 'Settings', onClick: onOpenSettings },
                 ]}
             />

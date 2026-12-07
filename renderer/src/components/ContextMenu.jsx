@@ -16,11 +16,11 @@ const ContextMenu = ({ x, y, onClose, onRename, onDelete, onAddQuery, onAddFolde
     return (
         <div
             ref={menuRef}
-            className="fixed bg-gray-800 border border-gray-700 rounded shadow-lg z-50 py-1 min-w-[150px]"
+            className="fixed bg-surface-2 border border-line-strong rounded shadow-lg z-50 py-1 min-w-[150px]"
             style={{ top: y, left: x }}
         >
             <button
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
+                className="w-full text-left px-4 py-2 text-sm text-fg hover:bg-surface-hover hover:text-fg transition-colors"
                 onClick={onRename}
             >
                 Rename
@@ -28,13 +28,13 @@ const ContextMenu = ({ x, y, onClose, onRename, onDelete, onAddQuery, onAddFolde
             {type === 'QUERY' && (
                 <>
                     <button
-                        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
+                        className="w-full text-left px-4 py-2 text-sm text-fg hover:bg-surface-hover hover:text-fg transition-colors"
                         onClick={onEditComment}
                     >
                         Edit Comment
                     </button>
                     <button
-                        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
+                        className="w-full text-left px-4 py-2 text-sm text-fg hover:bg-surface-hover hover:text-fg transition-colors"
                         onClick={onConfigureChart}
                     >
                         Configure Chart
@@ -44,13 +44,13 @@ const ContextMenu = ({ x, y, onClose, onRename, onDelete, onAddQuery, onAddFolde
             {type === 'FOLDER' && (
                 <>
                     <button
-                        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
+                        className="w-full text-left px-4 py-2 text-sm text-fg hover:bg-surface-hover hover:text-fg transition-colors"
                         onClick={onAddQuery}
                     >
                         Add Query
                     </button>
                     <button
-                        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
+                        className="w-full text-left px-4 py-2 text-sm text-fg hover:bg-surface-hover hover:text-fg transition-colors"
                         onClick={onAddFolder}
                     >
                         Add Folder
@@ -58,7 +58,7 @@ const ContextMenu = ({ x, y, onClose, onRename, onDelete, onAddQuery, onAddFolde
                 </>
             )}
             <button
-                className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700 hover:text-red-300 transition-colors"
+                className="w-full text-left px-4 py-2 text-sm text-danger hover:bg-surface-hover hover:text-danger transition-colors"
                 onClick={onDelete}
             >
                 Delete

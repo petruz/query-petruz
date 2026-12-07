@@ -6,7 +6,50 @@ module.exports = {
     ],
     theme: {
         extend: {
+            fontFamily: {
+                sans: ['var(--font-ui)'],
+                mono: ['var(--font-mono)'],
+            },
+            borderRadius: {
+                sm: 'var(--radius-sm)',
+                DEFAULT: 'var(--radius-sm)',
+                md: 'var(--radius-sm)',
+                lg: 'var(--radius-md)',
+                xl: 'var(--radius-md)',
+            },
             colors: {
+                // Design tokens (Level 1)
+                surface: {
+                    0: 'var(--surface-0)',
+                    1: 'var(--surface-1)',
+                    2: 'var(--surface-2)',
+                    hover: 'var(--surface-hover)',
+                    overlay: 'var(--surface-overlay)',
+                },
+                line: {
+                    DEFAULT: 'var(--line)',
+                    strong: 'var(--line-strong)',
+                },
+                fg: {
+                    DEFAULT: 'var(--fg)',
+                    muted: 'var(--fg-muted)',
+                    faint: 'var(--fg-faint)',
+                },
+                accent: {
+                    DEFAULT: 'var(--accent)',
+                    hover: 'var(--accent-hover)',
+                    fg: 'var(--accent-fg)',
+                    soft: 'var(--accent-soft)',
+                    text: 'var(--accent-text)',
+                },
+                primary: {
+                    DEFAULT: 'var(--primary)',
+                    hover: 'var(--primary-hover)',
+                    fg: 'var(--primary-fg)',
+                },
+                success: { DEFAULT: 'var(--success)', soft: 'var(--success-soft)' },
+                warning: { DEFAULT: 'var(--warning)', soft: 'var(--warning-soft)' },
+                danger: { DEFAULT: 'var(--danger)', soft: 'var(--danger-soft)' },
                 // Tree/Sidebar colors
                 tree: {
                     bg: 'var(--tree-bg)',

@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import QueryEditor from './components/QueryEditor';
 import ResultsTable from './components/ResultsTable';
 import StatusFooter from './components/StatusFooter';
-import MenuBar from './components/MenuBar';
+import TitleBar from './components/TitleBar';
 import ContextMenu from './components/ContextMenu';
 import InputModal from './components/InputModal';
 import CommentModal from './components/CommentModal';
@@ -12,7 +12,14 @@ import AboutModal from './components/AboutModal';
 import SettingsModal from './components/SettingsModal';
 import ChartConfigModal from './components/ChartConfigModal';
 import ChartView from './components/ChartView';
-import { Play, ChevronDown, ChevronRight, Save, Search, BarChart3, Table, MessageSquare } from 'lucide-react';
+import CommandPalette from './components/CommandPalette';
+import Splitter from './components/Splitter';
+import QueryHeader from './components/QueryHeader';
+import CommentPanel from './components/CommentPanel';
+import {
+    Search, BarChart3, Table, Play, Save, PanelLeft, PanelTop, Filter, Plug, FileUp, FolderOpen,
+    FolderDown, Upload, Download, SunMoon, Settings, Info, FileText, Database,
+} from 'lucide-react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useTheme } from './context/ThemeContext';
 import { useLayout } from './hooks/useLayout';
@@ -20,14 +27,12 @@ import { useModals } from './hooks/useModals';
 import { useConnections } from './hooks/useConnections';
 import { useQueryExecution } from './hooks/useQueryExecution';
 import { useQueryTree } from './hooks/useQueryTree';
-import { queryPetruzApi } from './services/queryPetruzApi';
-import MarkdownComment from './components/MarkdownComment';
-import lsdbDarkLogo from './assets/lsdb_dark.png';
-import lsdbLightLogo from './assets/lsdb_light.png';
+import { useHotkeys, MOD_LABEL } from './hooks/useHotkeys';
+import { queryPetruzApi, desktopShell } from './services/queryPetruzApi';
 
 function App() {
     // Theme
-    const { theme, availableThemes, switchTheme } = useTheme();
+    const { theme, switchTheme } = useTheme();
 
     // Custom hooks
     const layout = useLayout();
@@ -41,7 +46,11 @@ function App() {
     // Chart config state
     const [chartConfigModal, setChartConfigModal] = React.useState(false);
     const [commentModalQuery, setCommentModalQuery] = React.useState(null);
-    const [isCommentPreviewVisible, setIsCommentPreviewVisible] = React.useState(false);
+    const [visibleRowCount, setVisibleRowCount] = useState(null);
+    const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+    // Floating comment panel: { name, comment } of the query it was opened for
+    const [commentPanel, setCommentPanel] = useState(null);
+    const filterInputRef = useRef(null);
     const [settings, setSettings] = React.useState(() => {
         return {
             normalizeExportFileName: localStorage.getItem('qm_normalize_export_filename') === 'true',
@@ -93,6 +102,11 @@ function App() {
         modals.setModal(null);
     };
 
+    const handleNewConnection = () => {
+        setEditingConnection(null);
+        modals.setConnectionModal(true);
+    };
+
     // Handle connection edit
     const handleEditConnection = (connection) => {
         setEditingConnection(connection);
@@ -132,161 +146,254 @@ function App() {
         }
     };
 
+    const menuProps = {
+        onOpenLibrary: queryTree.handleOpenLibrary,
+        onSaveLibrary: queryTree.handleSaveLibrary,
+        onNewConnection: handleNewConnection,
+        onImportDriver: handleImportDriver,
+        onLoadConnections: connections.handleLoadConnectionsFromFile,
+        onSaveConnections: connections.handleSaveConnectionsToFile,
+        onAbout: () => modals.setAboutModal(true),
+        onOpenSettings: () => modals.setSettingsModal(true),
+    };
+
+    // Native macOS menu → same handlers as the in-app menu bar.
+    // A ref keeps the subscription stable while always calling the latest handlers.
+    const menuPropsRef = useRef(menuProps);
+    menuPropsRef.current = menuProps;
+    useEffect(() => desktopShell.onMenuAction((action) => {
+        const m = menuPropsRef.current;
+        const actions = {
+            'open-library': m.onOpenLibrary,
+            'save-library': m.onSaveLibrary,
+            'new-connection': m.onNewConnection,
+            'import-driver': m.onImportDriver,
+            'load-connections': m.onLoadConnections,
+            'save-connections': m.onSaveConnections,
+            'about': m.onAbout,
+            'settings': m.onOpenSettings,
+        };
+        actions[action]?.();
+    }), []);
+
+    // Keep native chrome (window background, controls overlay) in sync with the mode
+    useEffect(() => {
+        desktopShell.setTheme(theme);
+    }, [theme]);
+
+    const hasResults = !!queryExecution.results?.rows;
+    const totalRows = queryExecution.results?.rows?.length ?? 0;
+    const isFiltering = queryExecution.filterText.trim() !== '';
+    const isDirty = Boolean(queryTree.selectedQuery) && queryExecution.sql !== (queryTree.selectedQuery.query || '');
+    const canExecute = !queryExecution.loading && Boolean(queryExecution.sql);
+
+    const executeIfReady = () => {
+        if (canExecute) queryExecution.handleExecute();
+    };
+
+    const focusResultsFilter = () => {
+        filterInputRef.current?.focus();
+        filterInputRef.current?.select();
+    };
+
+    const isAnyModalOpen = Boolean(
+        modals.modal || modals.connectionModal || modals.aboutModal || modals.settingsModal || commentModalQuery || chartConfigModal
+    );
+
+    // Keyboard shortcuts (Cmd on macOS, Ctrl elsewhere)
+    useHotkeys({
+        k: () => { if (!isAnyModalOpen) setIsPaletteOpen((open) => !open); },
+        enter: () => { if (!isAnyModalOpen && !isPaletteOpen) executeIfReady(); },
+        s: () => { if (!isAnyModalOpen && !isPaletteOpen && isDirty) handleSaveQuery(); },
+        b: () => { if (!isAnyModalOpen && !isPaletteOpen) layout.toggleSidebar(); },
+        f: () => { if (!isAnyModalOpen && !isPaletteOpen) focusResultsFilter(); },
+    });
+
+    // Extra native-menu actions (macOS) for the shortcut-driven commands
+    const shortcutActionsRef = useRef({});
+    shortcutActionsRef.current = {
+        'execute': executeIfReady,
+        'save-query': () => { if (isDirty) handleSaveQuery(); },
+        'command-palette': () => setIsPaletteOpen(true),
+        'toggle-sidebar': layout.toggleSidebar,
+        'toggle-editor': layout.toggleEditor,
+        'focus-filter': focusResultsFilter,
+    };
+    useEffect(() => desktopShell.onMenuAction((action) => shortcutActionsRef.current[action]?.()), []);
+
+    // Command palette entries: commands, saved queries (with folder path), connections
+    const paletteItems = React.useMemo(() => {
+        if (!isPaletteOpen) return [];
+        const otherTheme = theme === 'light' ? 'dark' : 'light';
+        const commands = [
+            { id: 'cmd:execute', label: 'Execute query', icon: Play, shortcut: `${MOD_LABEL}↵`, run: executeIfReady },
+            { id: 'cmd:save', label: 'Save query changes', icon: Save, shortcut: `${MOD_LABEL}S`, run: handleSaveQuery },
+            { id: 'cmd:filter', label: 'Filter results', icon: Filter, shortcut: `${MOD_LABEL}F`, run: focusResultsFilter },
+            { id: 'cmd:sidebar', label: layout.isSidebarVisible ? 'Hide sidebar' : 'Show sidebar', icon: PanelLeft, shortcut: `${MOD_LABEL}B`, run: layout.toggleSidebar },
+            { id: 'cmd:editor', label: layout.isEditorVisible ? 'Hide editor' : 'Show editor', icon: PanelTop, run: layout.toggleEditor },
+            { id: 'cmd:new-connection', label: 'New connection', icon: Plug, run: handleNewConnection },
+            { id: 'cmd:import-driver', label: 'Import JDBC driver', icon: FileUp, run: handleImportDriver },
+            { id: 'cmd:open-library', label: 'Open library', icon: FolderOpen, run: queryTree.handleOpenLibrary },
+            { id: 'cmd:save-library', label: 'Save library', icon: FolderDown, run: queryTree.handleSaveLibrary },
+            { id: 'cmd:load-connections', label: 'Load connections', icon: Upload, run: connections.handleLoadConnectionsFromFile },
+            { id: 'cmd:save-connections', label: 'Save connections', icon: Download, run: connections.handleSaveConnectionsToFile },
+            { id: 'cmd:theme', label: `Switch to ${otherTheme} mode`, icon: SunMoon, run: () => switchTheme(otherTheme) },
+            { id: 'cmd:settings', label: 'Settings', icon: Settings, run: () => modals.setSettingsModal(true) },
+            { id: 'cmd:about', label: 'About l.s.d.b', icon: Info, run: () => modals.setAboutModal(true) },
+        ].map((c) => ({ ...c, group: 'Commands' }));
+
+        const queries = [];
+        const walk = (nodes, path) => {
+            for (const node of nodes || []) {
+                if (node.type === 'FOLDER') walk(node.children, [...path, node.name]);
+                else queries.push({
+                    id: `query:${node.id}`,
+                    group: 'Queries',
+                    label: node.name,
+                    hint: path.join(' / '),
+                    icon: FileText,
+                    run: () => queryTree.handleSelectQuery(node),
+                });
+            }
+        };
+        walk(queryTree.treeData, []);
+
+        const connectionItems = connections.connections.map((conn) => ({
+            id: `connection:${conn.id}`,
+            group: 'Connections',
+            label: conn.name,
+            hint: conn.id === connections.activeConnectionId ? 'active · reconnect' : 'connect',
+            icon: Database,
+            run: () => handleConnectionChange(conn.id),
+        }));
+
+        return [...commands, ...queries, ...connectionItems];
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isPaletteOpen]);
+
     return (
         <DndContext sensors={queryTree.sensors} onDragStart={queryTree.handleDragStart} onDragEnd={queryTree.handleDragEnd}>
             <div className="flex flex-col h-screen bg-ui-bg-primary text-ui-text-primary overflow-hidden font-sans" onClick={() => modals.setContextMenu(null)}>
-                {/* Menu Bar */}
-                <MenuBar
-                    onOpenLibrary={queryTree.handleOpenLibrary}
-                    onSaveLibrary={queryTree.handleSaveLibrary}
-                    onNewConnection={() => {
-                        setEditingConnection(null);
-                        modals.setConnectionModal(true);
-                    }}
-                    onImportDriver={handleImportDriver}
-                    onLoadConnections={connections.handleLoadConnectionsFromFile}
-                    onSaveConnections={connections.handleSaveConnectionsToFile}
-                    onAbout={() => modals.setAboutModal(true)}
-                    onOpenSettings={() => modals.setSettingsModal(true)}
-                    currentTheme={theme}
-                    availableThemes={availableThemes}
-                    onThemeChange={switchTheme}
+                {/* Title bar + toolbar */}
+                <TitleBar
+                    theme={theme}
+                    menuProps={menuProps}
+                    isEditorVisible={layout.isEditorVisible}
+                    onToggleEditor={layout.toggleEditor}
+                    isSidebarVisible={layout.isSidebarVisible}
+                    onToggleSidebar={layout.toggleSidebar}
+                    onOpenPalette={() => setIsPaletteOpen(true)}
+                    onExecute={queryExecution.handleExecute}
+                    canExecute={canExecute}
                 />
 
                 <div className="flex flex-1 overflow-hidden">
                     {/* Sidebar */}
+                    {layout.isSidebarVisible && (
                     <div
                         className="flex flex-col border-r border-ui-border relative flex-shrink-0"
                         style={{ width: layout.sidebarWidth }}
                     >
-                        <div className="p-4 border-b border-tree-border flex justify-between items-center bg-tree-header-bg">
-                            <img src={theme === 'light' ? lsdbLightLogo : lsdbDarkLogo} alt="l.s.d.b" className="h-9 w-auto max-w-[200px] object-contain select-none" />
-                            <div className="flex gap-1">
-                                <button onClick={() => modals.setModal({ type: 'ADD_FOLDER' })} className="text-tree-text-muted hover:text-tree-text" title="Add Folder">+</button>
-                            </div>
-                        </div>
-                        <div className="flex-1 overflow-y-auto p-0">
-                            <Sidebar
-                                nodes={queryTree.treeData}
-                                onSelect={queryTree.handleSelectQuery}
-                                selectedId={queryTree.selectedQuery?.id}
-                                onContextMenu={modals.handleNodeContextMenu}
-                                connections={connections.connections}
-                                activeConnectionId={connections.activeConnectionId}
-                                onConnectionChange={handleConnectionChange}
-                                onDeleteConnection={connections.handleDeleteConnection}
-                                onEditConnection={handleEditConnection}
-                                connectionStatus={connections.connectionStatus}
-                                onReconnect={handleReconnect}
-                            />
-                        </div>
+                        <Sidebar
+                            nodes={queryTree.treeData}
+                            onSelect={queryTree.handleSelectQuery}
+                            selectedId={queryTree.selectedQuery?.id}
+                            onContextMenu={modals.handleNodeContextMenu}
+                            onAddFolder={() => modals.setModal({ type: 'ADD_FOLDER' })}
+                            connections={connections.connections}
+                            activeConnectionId={connections.activeConnectionId}
+                            onConnectionChange={handleConnectionChange}
+                            onDeleteConnection={connections.handleDeleteConnection}
+                            onEditConnection={handleEditConnection}
+                            connectionStatus={connections.connectionStatus}
+                            onReconnect={handleReconnect}
+                        />
 
-                        {/* Sidebar Resizer Handle */}
-                        <div
-                            className="absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-ui-resize-handle transition-colors z-10"
+                        <Splitter
+                            edge="right"
+                            active={layout.activeSplitter === 'sidebar'}
                             onMouseDown={layout.startResizingSidebar}
+                            onDoubleClick={layout.resetSidebarWidth}
                         />
                     </div>
+                    )}
 
                     {/* Main Content */}
                     <div className="flex-1 flex flex-col min-w-0 h-full">
-                        {/* Top: Editor */}
-                        <div
-                            className="flex flex-col bg-editor-header-bg border-b border-editor-border relative flex-shrink-0"
-                            style={{ height: layout.isEditorVisible ? layout.editorHeight : 'auto' }}
-                        >
-                            <div className="p-2 border-b border-editor-border flex justify-between items-center bg-editor-header-bg select-none">
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        onClick={() => layout.setIsEditorVisible(!layout.isEditorVisible)}
-                                        className="text-editor-header-text hover:text-editor-text transition-colors focus:outline-none"
-                                        title={layout.isEditorVisible ? "Collapse Editor" : "Expand Editor"}
-                                    >
-                                        {layout.isEditorVisible ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                                    </button>
-                                    <div
-                                        className="relative inline-flex items-center gap-1.5 cursor-default group"
-                                        onMouseEnter={() => setIsCommentPreviewVisible(Boolean(headerComment))}
-                                        onMouseLeave={() => setIsCommentPreviewVisible(false)}
-                                    >
-                                        <span className="text-sm text-editor-header-text font-bold truncate max-w-[320px]">
-                                            {queryTree.selectedQuery ? queryTree.selectedQuery.name : 'Select a query'}
-                                        </span>
-                                        {Boolean(headerComment) && (
-                                            <MessageSquare size={13} className="text-blue-400 opacity-80 group-hover:opacity-100 flex-shrink-0" />
-                                        )}
-                                        {isCommentPreviewVisible && headerComment && (
-                                            <div className="absolute left-0 top-full mt-2 w-96 max-w-[80vw] bg-gray-900 border border-gray-700 text-white text-xs rounded-lg py-2.5 px-3.5 z-50 shadow-2xl pointer-events-none">
-                                                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 pb-1 border-b border-gray-800 flex items-center justify-between">
-                                                    <span>Query Comment</span>
-                                                </div>
-                                                <MarkdownComment content={headerComment} />
-                                            </div>
-                                        )}
-                                    </div>
-                                    {queryTree.selectedQuery && queryExecution.sql !== (queryTree.selectedQuery.query || '') && (
-                                        <button
-                                            onClick={handleSaveQuery}
-                                            className="text-editor-header-text hover:text-tree-item-selected-text transition-colors"
-                                            title="Save Query Change"
-                                        >
-                                            <Save size={16} />
-                                        </button>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    {/* Filter Input */}
-                                    <div className="relative">
-                                        <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-editor-header-text" size={14} />
-                                        <input
-                                            type="text"
-                                            placeholder="Filter results..."
-                                            value={queryExecution.filterText}
-                                            onChange={(e) => queryExecution.setFilterText(e.target.value)}
-                                            className="pl-8 pr-3 py-1.5 text-sm bg-editor-bg border border-editor-border rounded text-editor-text placeholder-editor-header-text focus:outline-none focus:border-tree-item-selected-text transition-colors w-48"
-                                        />
-                                    </div>
-                                    {/* View Toggle */}
-                                    {queryTree.selectedQuery?.chartConfig && (
-                                        <button
-                                            onClick={() => queryExecution.setViewMode(queryExecution.viewMode === 'grid' ? 'chart' : 'grid')}
-                                            className="text-editor-header-text hover:text-editor-text transition-colors p-1 mr-2"
-                                            title={queryExecution.viewMode === 'grid' ? "Switch to Chart View" : "Switch to Grid View"}
-                                        >
-                                            {queryExecution.viewMode === 'grid' ? <BarChart3 size={16} /> : <Table size={16} />}
-                                        </button>
-                                    )}
-                                    {/* Execute Button */}
-                                    <button
-                                        onClick={queryExecution.handleExecute}
-                                        disabled={queryExecution.loading || !queryExecution.sql}
-                                        className="flex items-center gap-2 bg-editor-button-bg hover:bg-editor-button-hover disabled:bg-editor-button-disabled text-editor-button-text px-4 py-1.5 rounded text-sm font-medium transition-colors"
-                                    >
-                                        <Play size={16} />
-                                        Execute
-                                    </button>
-                                </div>
-                            </div>
+                        {/* Query title (aligned with the SQL text), comment, save */}
+                        <QueryHeader
+                            queryName={queryTree.selectedQuery?.name}
+                            comment={headerComment}
+                            isDirty={isDirty}
+                            onSave={handleSaveQuery}
+                            onOpenComment={() => setCommentPanel({ name: queryTree.selectedQuery?.name || 'Query', comment: headerComment })}
+                        />
 
-                            {layout.isEditorVisible && (
-                                <>
-                                    <div className="flex-1 relative overflow-hidden">
-                                        <QueryEditor value={queryExecution.sql} onChange={queryExecution.setSql} />
-                                    </div>
-                                    {/* Editor Resizer Handle */}
-                                    <div
-                                        className="absolute bottom-0 left-0 w-full h-1 cursor-row-resize hover:bg-ui-resize-handle transition-colors z-10"
-                                        onMouseDown={layout.startResizingEditor}
-                                    />
-                                </>
-                            )}
-                        </div>
+                        {/* Top: Editor */}
+                        {layout.isEditorVisible && (
+                            <div
+                                className="flex flex-col bg-editor-bg border-b border-editor-border relative flex-shrink-0"
+                                style={{ height: layout.editorHeight }}
+                            >
+                                <div className="flex-1 relative overflow-hidden">
+                                    <QueryEditor value={queryExecution.sql} onChange={queryExecution.setSql} />
+                                </div>
+                                <Splitter
+                                    edge="bottom"
+                                    active={layout.activeSplitter === 'editor'}
+                                    onMouseDown={layout.startResizingEditor}
+                                    onDoubleClick={layout.resetEditorHeight}
+                                />
+                            </div>
+                        )}
 
                         {/* Middle: Results */}
                         <div className="flex-1 overflow-hidden bg-grid-bg flex flex-col min-h-0">
+                            {/* Results bar: filter, row count, view toggle */}
+                            <div className="h-9 flex-shrink-0 flex items-center gap-3 px-2 bg-surface-1 border-b border-line select-none">
+                                <div className="relative">
+                                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-faint pointer-events-none" size={13} />
+                                    <input
+                                        ref={filterInputRef}
+                                        type="text"
+                                        placeholder={`Filter results... (${MOD_LABEL}F)`}
+                                        value={queryExecution.filterText}
+                                        onChange={(e) => queryExecution.setFilterText(e.target.value)}
+                                        onKeyDown={(e) => { if (e.key === 'Escape') queryExecution.setFilterText(''); }}
+                                        className="h-7 w-64 pl-7 pr-2 text-[13px] bg-surface-0 border border-line rounded text-fg placeholder-fg-faint focus:outline-none focus:border-accent transition-colors"
+                                    />
+                                </div>
+                                <span className="text-xs text-fg-muted tabular-nums">
+                                    {!hasResults
+                                        ? 'No results'
+                                        : isFiltering && visibleRowCount !== null
+                                            ? `${visibleRowCount} of ${totalRows} rows`
+                                            : `${totalRows} ${totalRows === 1 ? 'row' : 'rows'}`}
+                                </span>
+                                <div className="flex-1" />
+                                {queryTree.selectedQuery?.chartConfig && (
+                                    <div className="flex items-center p-0.5 rounded bg-surface-0 border border-line">
+                                        <button
+                                            onClick={() => queryExecution.setViewMode('grid')}
+                                            className={`flex items-center gap-1 px-2 h-6 rounded-[4px] text-xs transition-colors ${queryExecution.viewMode === 'grid' ? 'bg-surface-hover text-fg' : 'text-fg-muted hover:text-fg'}`}
+                                            title="Grid View"
+                                        >
+                                            <Table size={12} /> Grid
+                                        </button>
+                                        <button
+                                            onClick={() => queryExecution.setViewMode('chart')}
+                                            className={`flex items-center gap-1 px-2 h-6 rounded-[4px] text-xs transition-colors ${queryExecution.viewMode === 'chart' ? 'bg-surface-hover text-fg' : 'text-fg-muted hover:text-fg'}`}
+                                            title="Chart View"
+                                        >
+                                            <BarChart3 size={12} /> Chart
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
                             {queryExecution.error && (
-                                <div className="p-4 bg-ui-error-bg text-ui-error-text border-b border-ui-error-border flex-shrink-0">
-                                    Error: {queryExecution.error}
+                                <div className="px-4 py-2.5 text-sm bg-ui-error-bg text-ui-error-text border-b border-ui-error-border flex-shrink-0 font-mono whitespace-pre-wrap">
+                                    {queryExecution.error}
                                 </div>
                             )}
                             <div className="flex-1 overflow-auto">
@@ -306,6 +413,7 @@ function App() {
                                         loading={queryExecution.loading}
                                         filterText={queryExecution.filterText}
                                         queryName={getExportFileName()}
+                                        onVisibleCountChange={setVisibleRowCount}
                                     />
                                 )}
                             </div>
@@ -315,10 +423,11 @@ function App() {
                                 className="relative bg-ui-bg-secondary border-t border-ui-border flex-shrink-0"
                                 style={{ height: layout.footerHeight }}
                             >
-                                {/* Footer Resizer Handle */}
-                                <div
-                                    className="absolute top-0 left-0 w-full h-1 cursor-row-resize hover:bg-ui-resize-handle transition-colors z-10"
+                                <Splitter
+                                    edge="top"
+                                    active={layout.activeSplitter === 'footer'}
                                     onMouseDown={layout.startResizingFooter}
+                                    onDoubleClick={layout.resetFooterHeight}
                                 />
                                 <StatusFooter
                                     executionTime={queryExecution.results?.executionTimeMs}
@@ -335,6 +444,18 @@ function App() {
                         </div>
                     </div>
                 </div>
+
+                {commentPanel && (
+                    <CommentPanel
+                        queryName={commentPanel.name}
+                        comment={commentPanel.comment}
+                        onClose={() => setCommentPanel(null)}
+                    />
+                )}
+
+                {isPaletteOpen && (
+                    <CommandPalette items={paletteItems} onClose={() => setIsPaletteOpen(false)} />
+                )}
 
                 {/* Modals & Menus */}
                 {modals.contextMenu && (

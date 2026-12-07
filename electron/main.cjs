@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
 const { spawn } = require('node:child_process');
 const { copyFile, mkdir } = require('node:fs/promises');
 const { existsSync } = require('node:fs');
@@ -96,6 +96,96 @@ function invoke(method, params) {
     });
 }
 
+const isMac = process.platform === 'darwin';
+const TITLE_BAR_HEIGHT = 40;
+// Must match --surface-1 / --fg-muted / --surface-0 in renderer/src/index.css
+const THEME_CHROME = {
+    dark: { color: '#16171d', symbolColor: '#9a9ca8', background: '#0f1014' },
+    light: { color: '#f6f6f8', symbolColor: '#5c5e6a', background: '#ffffff' },
+};
+let mainWindow;
+let currentTheme = 'dark';
+
+function sendMenuAction(action) {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('query-petruz:menu-action', action);
+}
+
+// Native application menu (macOS only). Every item just forwards an action id to the
+// renderer, which maps it onto the same handlers used by the in-app menu bar.
+function buildMacMenu() {
+    const item = (label, action, extra = {}) => ({ label, click: () => sendMenuAction(action), ...extra });
+    // Shortcut shown in the menu but handled by the renderer (works inside the SQL editor too)
+    const shortcut = (label, action, accelerator) => item(label, action, { accelerator, registerAccelerator: false });
+    const template = [
+        {
+            label: 'l.s.d.b',
+            submenu: [
+                item('About l.s.d.b', 'about'),
+                { type: 'separator' },
+                item('Settings…', 'settings', { accelerator: 'Cmd+,' }),
+                { type: 'separator' },
+                { role: 'services' },
+                { type: 'separator' },
+                { role: 'hide' },
+                { role: 'hideOthers' },
+                { role: 'unhide' },
+                { type: 'separator' },
+                { role: 'quit' },
+            ],
+        },
+        {
+            label: 'File',
+            submenu: [
+                shortcut('Execute Query', 'execute', 'Cmd+Return'),
+                shortcut('Save Query', 'save-query', 'Cmd+S'),
+                { type: 'separator' },
+                item('Open Library…', 'open-library'),
+                item('Save Library…', 'save-library'),
+                { type: 'separator' },
+                { role: 'close' },
+            ],
+        },
+        { role: 'editMenu' },
+        {
+            label: 'Connection',
+            submenu: [
+                item('New Connection…', 'new-connection'),
+                item('Import JDBC Driver…', 'import-driver'),
+                { type: 'separator' },
+                item('Load Connections…', 'load-connections'),
+                item('Save Connections…', 'save-connections'),
+            ],
+        },
+        {
+            label: 'View',
+            submenu: [
+                shortcut('Command Palette…', 'command-palette', 'Cmd+K'),
+                shortcut('Filter Results', 'focus-filter', 'Cmd+F'),
+                { type: 'separator' },
+                shortcut('Toggle Sidebar', 'toggle-sidebar', 'Cmd+B'),
+                item('Toggle Editor', 'toggle-editor'),
+                { type: 'separator' },
+                { role: 'reload' },
+                { role: 'toggleDevTools' },
+                { type: 'separator' },
+                { role: 'togglefullscreen' },
+            ],
+        },
+        { role: 'windowMenu' },
+    ];
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function applyTheme(theme) {
+    if (!THEME_CHROME[theme]) return;
+    currentTheme = theme;
+    if (!isMac && mainWindow && !mainWindow.isDestroyed()) {
+        const { color, symbolColor } = THEME_CHROME[theme];
+        mainWindow.setTitleBarOverlay?.({ color, symbolColor, height: TITLE_BAR_HEIGHT });
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setBackgroundColor(THEME_CHROME[theme].background);
+}
+
 function createWindow() {
     const iconPath = path.join(__dirname, '..', 'pictures', 'icon.png');
     if (process.platform === 'darwin' && app.dock) {
@@ -110,8 +200,17 @@ function createWindow() {
         autoHideMenuBar: true,
         show: false,
         icon: iconPath,
+        backgroundColor: THEME_CHROME[currentTheme].background,
+        // Title bar integrated with the app toolbar (40px)
+        ...(isMac
+            ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 13 } }
+            : {
+                titleBarStyle: 'hidden',
+                titleBarOverlay: { color: THEME_CHROME[currentTheme].color, symbolColor: THEME_CHROME[currentTheme].symbolColor, height: TITLE_BAR_HEIGHT },
+            }),
         webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
     });
+    mainWindow = window;
     window.setMenuBarVisibility(false);
     // On some Linux window managers/compositors a freshly created window is shown but never
     // granted real OS keyboard focus (WM "focus stealing prevention"), so keystrokes keep going
@@ -155,6 +254,8 @@ app.whenReady().then(() => {
     startSidecar();
     ipcMain.handle('query-petruz:invoke', (_, method, params) => invoke(method, params));
     ipcMain.handle('query-petruz:import-jdbc-driver', importJdbcDriver);
+    ipcMain.on('query-petruz:set-theme', (_, theme) => applyTheme(theme));
+    if (isMac) buildMacMenu();
     createWindow();
 });
 app.on('window-all-closed', () => app.quit());

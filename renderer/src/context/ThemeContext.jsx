@@ -10,46 +10,56 @@ export const useTheme = () => {
     return context;
 };
 
+// Mode (dark / light) × accent color. Both are chosen in Settings.
+const AVAILABLE_THEMES = ['dark', 'light'];
+// Swatch = the accent as shown in the Settings picker
+const AVAILABLE_ACCENTS = [
+    { id: 'violet', label: 'Violet', swatch: '#8b5cf6' },
+    { id: 'amber', label: 'Amber', swatch: '#f59e0b' },
+    { id: 'green', label: 'Green', swatch: '#22c55e' },
+    { id: 'teal', label: 'Teal', swatch: '#14b8a6' },
+    { id: 'blue', label: 'Blue', swatch: '#3b82f6' },
+];
+const DEFAULT_ACCENT = 'violet';
+
+const loadSaved = (key, allowed, fallback) => {
+    const saved = localStorage.getItem(key);
+    return saved && allowed.includes(saved) ? saved : fallback;
+};
+
 export const ThemeProvider = ({ children }) => {
-    // Available themes
-    const availableThemes = ['dark', 'light', 'green-ambient'];
+    const [theme, setTheme] = useState(() => loadSaved('qm_theme', AVAILABLE_THEMES, 'dark'));
+    const [accent, setAccent] = useState(() => loadSaved('qm_accent', AVAILABLE_ACCENTS.map((a) => a.id), DEFAULT_ACCENT));
 
-    // Initialize theme from localStorage or default to 'dark'
-    const [theme, setTheme] = useState(() => {
-        const savedTheme = localStorage.getItem('qm_theme');
-        return savedTheme && availableThemes.includes(savedTheme) ? savedTheme : 'dark';
-    });
-
-    // Apply theme to document root
+    // Apply mode to document root (dark is the default, no attribute)
     useEffect(() => {
         const root = document.documentElement;
-
-        // Remove all theme data attributes
-        availableThemes.forEach(t => {
-            if (root.getAttribute('data-theme') === t) {
-                root.removeAttribute('data-theme');
-            }
-        });
-
-        // Apply new theme (only if not dark, which is the default)
-        if (theme !== 'dark') {
-            root.setAttribute('data-theme', theme);
-        }
-
-        // Save to localStorage
+        if (theme === 'dark') root.removeAttribute('data-theme');
+        else root.setAttribute('data-theme', theme);
         localStorage.setItem('qm_theme', theme);
     }, [theme]);
 
+    // Apply accent to document root
+    useEffect(() => {
+        document.documentElement.setAttribute('data-accent', accent);
+        localStorage.setItem('qm_accent', accent);
+    }, [accent]);
+
     const switchTheme = (newTheme) => {
-        if (availableThemes.includes(newTheme)) {
-            setTheme(newTheme);
-        }
+        if (AVAILABLE_THEMES.includes(newTheme)) setTheme(newTheme);
+    };
+
+    const switchAccent = (newAccent) => {
+        if (AVAILABLE_ACCENTS.some((a) => a.id === newAccent)) setAccent(newAccent);
     };
 
     const value = {
         theme,
-        availableThemes,
+        availableThemes: AVAILABLE_THEMES,
         switchTheme,
+        accent,
+        availableAccents: AVAILABLE_ACCENTS,
+        switchAccent,
     };
 
     return (
