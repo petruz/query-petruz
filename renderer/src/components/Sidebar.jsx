@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { ChevronRight, ChevronDown, Folder, FileText, Trash2, Database, RefreshCw } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { ChevronRight, ChevronDown, Folder, FileText, Trash2, Database, RefreshCw, Search, FolderPlus, X } from 'lucide-react';
 import clsx from 'clsx';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -56,7 +56,7 @@ const ConnectionSelector = ({
         <div className="relative" ref={dropdownRef}>
             <div className="flex items-center gap-1 w-full">
                 <button
-                    className="flex-1 min-w-0 flex items-center justify-between bg-tree-bg border border-tree-border text-tree-text text-sm rounded px-2 py-1.5 hover:bg-tree-item-hover transition-colors focus:outline-none focus:border-tree-item-selected-text"
+                    className="flex-1 min-w-0 h-7 flex items-center justify-between bg-surface-0 border border-line text-fg text-[13px] rounded px-2 hover:bg-surface-hover transition-colors focus:outline-none focus:border-accent"
                     onClick={() => setIsOpen(!isOpen)}
                 >
                     <div className="flex items-center gap-2 truncate min-w-0">
@@ -85,7 +85,7 @@ const ConnectionSelector = ({
                 {activeConnection && (
                     <button
                         className={clsx(
-                            "p-1.5 bg-tree-bg border border-tree-border rounded hover:bg-tree-item-hover text-tree-text-muted hover:text-tree-text transition-colors flex-shrink-0",
+                            "h-7 w-7 flex items-center justify-center bg-surface-0 border border-line rounded hover:bg-surface-hover text-fg-muted hover:text-fg transition-colors flex-shrink-0",
                             connectionStatus === 'connecting' && "animate-spin text-warning"
                         )}
                         onClick={(e) => {
@@ -95,13 +95,13 @@ const ConnectionSelector = ({
                         }}
                         title="Reconnect to database"
                     >
-                        <RefreshCw size={14} />
+                        <RefreshCw size={13} />
                     </button>
                 )}
             </div>
 
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-tree-bg border border-tree-border rounded shadow-lg z-50 max-h-60 overflow-y-auto">
+                <div className="absolute top-full left-0 right-0 mt-1 bg-surface-2 border border-line-strong rounded-lg shadow-xl shadow-black/30 z-50 max-h-60 overflow-y-auto py-1">
                     {connections.length === 0 ? (
                         <div className="px-3 py-2 text-xs text-tree-text-muted italic">
                             No connections found
@@ -111,7 +111,7 @@ const ConnectionSelector = ({
                             <div
                                 key={conn.id}
                                 className={clsx(
-                                    "flex items-center justify-between px-3 py-2 text-sm cursor-pointer hover:bg-tree-item-hover group",
+                                    "flex items-center justify-between px-2.5 py-1.5 text-[13px] cursor-pointer hover:bg-tree-item-hover group",
                                     conn.id === activeConnectionId ? "bg-tree-item-selected-bg text-tree-item-selected-text" : "text-tree-text"
                                 )}
                                 onClick={() => handleSelect(conn.id)}
@@ -166,8 +166,10 @@ const ConnectionSelector = ({
     );
 };
 
-const SortableTreeNode = ({ node, onSelect, selectedId, onContextMenu, level = 0 }) => {
-    const [isOpen, setIsOpen] = useState(true);
+const SortableTreeNode = ({ node, onSelect, selectedId, onContextMenu, level = 0, isSearching = false }) => {
+    const [isOpenState, setIsOpen] = useState(true);
+    // While searching, every folder in the filtered view is expanded
+    const isOpen = isSearching || isOpenState;
     const isFolder = node.type === 'FOLDER';
     const isSelected = node.id === selectedId;
 
@@ -180,13 +182,15 @@ const SortableTreeNode = ({ node, onSelect, selectedId, onContextMenu, level = 0
         isDragging
     } = useSortable({
         id: node.id,
-        data: { node, level }
+        data: { node, level },
+        // Drag & drop works on the real tree only, not on a filtered view
+        disabled: isSearching,
     });
 
     const style = {
         transform: CSS.Translate.toString(transform),
         transition,
-        paddingLeft: `${level * 12 + 8}px`,
+        paddingLeft: `${level * 12 + 6}px`,
     };
 
     const handleClick = (e) => {
@@ -212,7 +216,7 @@ const SortableTreeNode = ({ node, onSelect, selectedId, onContextMenu, level = 0
                 {...attributes}
                 {...listeners}
                 className={clsx(
-                    "flex items-center gap-2 px-2 py-1.5 cursor-pointer rounded text-sm select-none border border-transparent",
+                    "flex items-center gap-1.5 pr-2 py-1 cursor-pointer rounded text-[13px] leading-[18px] select-none",
                     isSelected && "bg-tree-item-selected-bg text-tree-item-selected-text hover:opacity-90",
                     !isSelected && "text-tree-text hover:bg-tree-item-hover"
                 )}
@@ -221,16 +225,16 @@ const SortableTreeNode = ({ node, onSelect, selectedId, onContextMenu, level = 0
             >
                 <span className="text-tree-text-muted" onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}>
                     {isFolder ? (
-                        isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />
+                        isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />
                     ) : (
-                        <span className="w-3.5" /> // Spacer
+                        <span className="block w-[13px]" /> // Spacer
                     )}
                 </span>
 
                 {isFolder ? (
-                    <Folder size={14} className="text-tree-icon-folder" />
+                    <Folder size={14} className="text-tree-icon-folder flex-shrink-0" />
                 ) : (
-                    <FileText size={14} className="text-tree-icon-file" />
+                    <FileText size={14} className="text-tree-icon-file flex-shrink-0" />
                 )}
 
                 <span className="truncate">{node.name}</span>
@@ -250,6 +254,7 @@ const SortableTreeNode = ({ node, onSelect, selectedId, onContextMenu, level = 0
                                 selectedId={selectedId}
                                 onContextMenu={onContextMenu}
                                 level={level + 1}
+                                isSearching={isSearching}
                             />
                         ))}
                     </SortableContext>
@@ -259,11 +264,27 @@ const SortableTreeNode = ({ node, onSelect, selectedId, onContextMenu, level = 0
     );
 };
 
+// View-only filter: keeps matching nodes (by name or SQL) and their ancestors.
+const filterTree = (nodes, term) => {
+    if (!nodes) return [];
+    return nodes.reduce((acc, node) => {
+        const selfMatch = node.name?.toLowerCase().includes(term) || node.query?.toLowerCase().includes(term);
+        if (node.type === 'FOLDER') {
+            const children = filterTree(node.children, term);
+            if (selfMatch || children.length > 0) acc.push({ ...node, children: selfMatch && children.length === 0 ? node.children : children });
+        } else if (selfMatch) {
+            acc.push(node);
+        }
+        return acc;
+    }, []);
+};
+
 const Sidebar = ({
     nodes,
     onSelect,
     selectedId,
     onContextMenu,
+    onAddFolder,
     connections,
     activeConnectionId,
     onConnectionChange,
@@ -272,10 +293,15 @@ const Sidebar = ({
     connectionStatus,
     onReconnect
 }) => {
+    const [search, setSearch] = useState('');
+    const term = search.trim().toLowerCase();
+    const isSearching = term.length > 0;
+    const visibleNodes = useMemo(() => (isSearching ? filterTree(nodes, term) : nodes), [nodes, term, isSearching]);
+
     return (
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full bg-tree-bg">
             {/* Connection Selector */}
-            <div className="p-2 border-b border-tree-border bg-tree-bg-secondary">
+            <div className="p-2 pb-1.5">
                 <ConnectionSelector
                     connections={connections}
                     activeConnectionId={activeConnectionId}
@@ -287,19 +313,59 @@ const Sidebar = ({
                 />
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-0.5 pb-10">
-                {nodes && (
+            {/* Query search */}
+            <div className="px-2 pb-2 border-b border-line">
+                <div className="relative">
+                    <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-faint pointer-events-none" />
+                    <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Escape') setSearch(''); }}
+                        placeholder="Search queries..."
+                        className="w-full h-7 pl-7 pr-7 text-[13px] bg-surface-0 border border-line rounded text-fg placeholder-fg-faint focus:outline-none focus:border-accent transition-colors"
+                    />
+                    {isSearching && (
+                        <button
+                            onClick={() => setSearch('')}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-fg-faint hover:text-fg"
+                            title="Clear search"
+                        >
+                            <X size={12} />
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* Section header */}
+            <div className="flex items-center justify-between pl-3 pr-2 pt-2 pb-1">
+                <span className="text-[11px] font-semibold text-fg-faint">Queries</span>
+                <button
+                    onClick={onAddFolder}
+                    className="p-1 rounded text-fg-faint hover:text-fg hover:bg-surface-hover transition-colors"
+                    title="Add Folder"
+                >
+                    <FolderPlus size={13} />
+                </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-1.5 pb-10 flex flex-col">
+                {isSearching && visibleNodes.length === 0 && (
+                    <div className="px-2 py-3 text-xs text-fg-faint">No queries match &quot;{search}&quot;</div>
+                )}
+                {visibleNodes && (
                     <SortableContext
-                        items={nodes.map(node => node.id)}
+                        items={visibleNodes.map(node => node.id)}
                         strategy={verticalListSortingStrategy}
                     >
-                        {nodes.map(node => (
+                        {visibleNodes.map(node => (
                             <SortableTreeNode
                                 key={node.id}
                                 node={node}
                                 onSelect={onSelect}
                                 selectedId={selectedId}
                                 onContextMenu={onContextMenu}
+                                isSearching={isSearching}
                             />
                         ))}
                     </SortableContext>

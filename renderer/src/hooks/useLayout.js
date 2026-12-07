@@ -15,6 +15,9 @@ export function useLayout() {
     const isResizingSidebar = useRef(false);
     const isResizingEditor = useRef(false);
     const isResizingFooter = useRef(false);
+    // Distance between the pointer and the editor's bottom edge when the drag starts,
+    // so the editor height is relative to its container (not to the window top).
+    const editorDragOffset = useRef(0);
 
     // Mouse move handler for resizing
     useEffect(() => {
@@ -24,7 +27,7 @@ export function useLayout() {
                 if (newWidth > 150 && newWidth < 600) setSidebarWidth(newWidth);
             }
             if (isResizingEditor.current && isEditorVisible) {
-                const newHeight = e.clientY;
+                const newHeight = e.clientY - editorDragOffset.current;
                 if (newHeight > 100 && newHeight < window.innerHeight - 100) setEditorHeight(newHeight);
             }
             if (isResizingFooter.current) {
@@ -57,7 +60,8 @@ export function useLayout() {
         document.body.style.userSelect = 'none';
     };
 
-    const startResizingEditor = () => {
+    const startResizingEditor = (e) => {
+        editorDragOffset.current = e ? e.clientY - editorHeight : 0;
         isResizingEditor.current = true;
         document.body.style.cursor = 'row-resize';
         document.body.style.userSelect = 'none';

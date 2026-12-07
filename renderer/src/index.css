@@ -274,3 +274,18 @@ body {
 .token.punctuation {
   color: var(--syn-punct);
 }
+
+/* ===================================
+   Window chrome
+   =================================== */
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag,
+.app-drag button,
+.app-drag input,
+.app-drag select,
+.app-drag a {
+  -webkit-app-region: no-drag;
+}

@@ -13,3 +13,10 @@ export const queryPetruzApi = {
         return window.queryPetruz.importJdbcDriver()
     },
 }
+// Window chrome / native menu integration (no-ops outside Electron)
+export const platform = window.queryPetruz?.platform || 'web'
+export const isMac = platform === 'darwin'
+export const desktopShell = {
+    onMenuAction: (callback) => window.queryPetruz?.onMenuAction?.(callback) || (() => {}),
+    setTheme: (theme) => window.queryPetruz?.setTheme?.(theme),
+}

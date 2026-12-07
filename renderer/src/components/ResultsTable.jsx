@@ -10,7 +10,7 @@ const sanitizeFilename = (name, fallback = 'query-results') => {
     return cleaned || fallback;
 };
 
-const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName = '' }, ref) => {
+const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName = '', onVisibleCountChange }, ref) => {
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [currentPage, setCurrentPage] = useState(1);
     const rowsPerPage = 50;
@@ -59,6 +59,11 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
         }
         return sortableRows;
     }, [results, sortConfig, filterText]);
+
+    // Report the filtered row count (shown in the results bar)
+    React.useEffect(() => {
+        onVisibleCountChange?.(results?.rows ? sortedRows.length : null);
+    }, [sortedRows, results, onVisibleCountChange]);
 
     const paginatedRows = useMemo(() => {
         const startIndex = (currentPage - 1) * rowsPerPage;
