@@ -64,7 +64,7 @@ const ChartView = ({ results, chartConfig }) => {
     if (!chartConfig) {
         return (
             <div className="flex items-center justify-center h-full text-modal-text-muted">
-                No chart configuration found. Right-click on the query to configure a chart.
+                No chart selected. Use the Chart menu to create one.
             </div>
         );
     }
@@ -145,8 +145,8 @@ const ChartView = ({ results, chartConfig }) => {
         maintainAspectRatio: false,
         plugins: {
             title: {
-                display: !!chartConfig.title,
-                text: chartConfig.title,
+                display: chartConfig.showTitle !== false && !!chartConfig.name,
+                text: chartConfig.name,
                 color: titleColor,
                 font: {
                     size: 16,
