@@ -1,13 +1,21 @@
 import React from 'react';
-import iconImg from '../assets/icon.png';
+import { useTheme } from '../context/ThemeContext';
+import aboutLogoDark from '../assets/lsdb_about_dark.png';
+import aboutLogoLight from '../assets/lsdb_about_light.png';
 
 const AboutModal = ({ onClose }) => {
+    const { theme } = useTheme();
     return (
         <div className="fixed inset-0 bg-modal-overlay flex items-center justify-center z-50">
             <div className="bg-modal-bg border border-modal-border rounded-lg shadow-xl w-96 p-6">
                 <div className="space-y-3 text-modal-text-secondary text-sm">
                     <div className="text-center mb-4">
-                        <img src={iconImg} alt="l.s.d.b Icon" className="w-20 h-20 mx-auto object-contain drop-shadow-md select-none" />
+                        <img
+                            src={theme === 'light' ? aboutLogoLight : aboutLogoDark}
+                            alt="l.s.d.b"
+                            className="w-36 h-36 mx-auto object-contain select-none"
+                            draggable={false}
+                        />
                     </div>
 
                     <div className="border-t border-modal-border pt-3 space-y-2">
