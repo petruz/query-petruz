@@ -8,7 +8,8 @@ import lsdbDarkLogo from '../assets/lsdb_dark.png';
 import lsdbLightLogo from '../assets/lsdb_light.png';
 
 // Space reserved for the native window controls
-const MAC_TRAFFIC_LIGHTS_WIDTH = 78;
+// Traffic lights end at ~68px (x: 14 + 3 buttons); keep ~24px of breathing room after them
+const MAC_TRAFFIC_LIGHTS_WIDTH = 92;
 const WINDOW_CONTROLS_OVERLAY_WIDTH = 140;
 
 /**
