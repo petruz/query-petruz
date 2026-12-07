@@ -25,6 +25,9 @@ export const vaultApi = {
     setSecrets: call('setSecrets'),
     deleteSecrets: call('deleteSecrets'),
     savedFlags: call('savedFlags'),
+    exportSecrets: call('exportSecrets'),
+    importSecrets: call('importSecrets'),
+    pruneSecrets: call('pruneSecrets'),
 };
 
 export const stripSecrets = (connection) => {

@@ -50,6 +50,16 @@ function checkMaster(master) {
     }
 }
 
+// KDF parameters read from an imported file are untrusted: bound them to avoid huge allocations.
+function checkImportedKdf(kdf) {
+    const ok = kdf && kdf.alg === 'scrypt' && typeof kdf.salt === 'string'
+        && Number.isInteger(kdf.N) && kdf.N >= 2 ** 14 && kdf.N <= 2 ** 20 && (kdf.N & (kdf.N - 1)) === 0
+        && Number.isInteger(kdf.r) && kdf.r >= 1 && kdf.r <= 16
+        && Number.isInteger(kdf.p) && kdf.p >= 1 && kdf.p <= 4
+        && kdf.keyLength === 32;
+    if (!ok) throw new Error('Unsupported or corrupted password section in the connections file.');
+}
+
 function createVault(userDataDir) {
     const vaultFile = path.join(userDataDir, 'vault.json');
     const rememberFile = path.join(userDataDir, 'vault.key');
@@ -59,8 +69,8 @@ function createVault(userDataDir) {
 
     const exists = () => fs.existsSync(vaultFile);
 
-    function canRemember() {
-        if (!safeStorage.isEncryptionAvailable()) return false;
+    async function canRemember() {
+        if (!(await safeStorage.isAsyncEncryptionAvailable())) return false;
         if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend?.() === 'basic_text') return false;
         return true;
     }
@@ -74,8 +84,8 @@ function createVault(userDataDir) {
         writeFileAtomic(vaultFile, JSON.stringify(document, null, 2));
     }
 
-    function setRemember(remember) {
-        if (remember && canRemember()) writeFileAtomic(rememberFile, safeStorage.encryptString(key.toString('base64')));
+    async function setRemember(remember) {
+        if (remember && (await canRemember())) writeFileAtomic(rememberFile, await safeStorage.encryptStringAsync(key.toString('base64')));
         else fs.rmSync(rememberFile, { force: true });
     }
 
@@ -88,10 +98,12 @@ function createVault(userDataDir) {
         secrets = payload.secrets || {};
     }
 
-    function tryRememberedKey() {
-        if (key || !exists() || !fs.existsSync(rememberFile) || !canRemember()) return;
+    async function tryRememberedKey() {
+        if (key || !exists() || !fs.existsSync(rememberFile) || !(await canRemember())) return;
         try {
-            openWithKey(Buffer.from(safeStorage.decryptString(fs.readFileSync(rememberFile)), 'base64'));
+            const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(fs.readFileSync(rememberFile));
+            openWithKey(Buffer.from(result, 'base64'));
+            if (shouldReEncrypt) await setRemember(true);
         } catch {
             fs.rmSync(rememberFile, { force: true }); // stale or from another machine/user
         }
@@ -102,12 +114,12 @@ function createVault(userDataDir) {
     }
 
     return {
-        status() {
-            tryRememberedKey();
+        async status() {
+            await tryRememberedKey();
             return {
                 exists: exists(),
                 unlocked: Boolean(key),
-                canRemember: canRemember(),
+                canRemember: await canRemember(),
                 remembered: fs.existsSync(rememberFile),
                 minLength: MIN_MASTER_LENGTH,
             };
@@ -121,7 +133,7 @@ function createVault(userDataDir) {
             key = await deriveKey(master, salt);
             secrets = {};
             persist();
-            setRemember(remember);
+            await setRemember(remember);
             return this.status();
         },
 
@@ -134,7 +146,7 @@ function createVault(userDataDir) {
             } catch {
                 throw new Error('Wrong master password.');
             }
-            setRemember(remember);
+            await setRemember(remember);
             return this.status();
         },
 
@@ -180,6 +192,55 @@ function createVault(userDataDir) {
             return Object.fromEntries(connectionIds.map((id) => [id, Object.fromEntries(
                 SECRET_FIELDS.map((field) => [field, Boolean(secrets[id]?.[field])]),
             )]));
+        },
+
+        // Encrypts the secrets of the given connections with a password chosen for the export file.
+        async exportSecrets(connectionIds = [], exportPassword) {
+            requireUnlocked();
+            checkMaster(exportPassword);
+            const subset = Object.fromEntries(connectionIds.filter((id) => secrets[id]).map((id) => [id, secrets[id]]));
+            const salt = crypto.randomBytes(16);
+            const exportKey = await deriveKey(exportPassword, salt);
+            return {
+                kdf: { alg: 'scrypt', salt: salt.toString('base64'), N: KDF.N, r: KDF.r, p: KDF.p, keyLength: KDF.keyLength },
+                data: encrypt(exportKey, JSON.stringify({ secrets: subset })),
+                count: Object.keys(subset).length,
+            };
+        },
+
+        // Decrypts the password section of an exported file and stores it in the vault.
+        async importSecrets(box, exportPassword) {
+            requireUnlocked();
+            checkImportedKdf(box?.kdf);
+            const importKey = await deriveKey(String(exportPassword ?? ''), Buffer.from(box.kdf.salt, 'base64'), box.kdf);
+            let payload;
+            try {
+                payload = JSON.parse(decrypt(importKey, box.data));
+            } catch {
+                throw new Error('Wrong export password.');
+            }
+            let count = 0;
+            for (const [id, entry] of Object.entries(payload.secrets || {})) {
+                const clean = Object.fromEntries(SECRET_FIELDS
+                    .filter((field) => typeof entry?.[field] === 'string' && entry[field] !== '')
+                    .map((field) => [field, entry[field]]));
+                if (Object.keys(clean).length) {
+                    secrets[id] = clean;
+                    count += 1;
+                }
+            }
+            persist();
+            return count;
+        },
+
+        // Drops secrets of connections that no longer exist (e.g. after loading a connections file).
+        pruneSecrets(keepIds = []) {
+            requireUnlocked();
+            const keep = new Set(keepIds);
+            const stale = Object.keys(secrets).filter((id) => !keep.has(id));
+            stale.forEach((id) => delete secrets[id]);
+            if (stale.length) persist();
+            return stale.length;
         },
 
         // Fills the passwords of connection params before they reach the sidecar.

@@ -8,6 +8,7 @@ import ContextMenu from './components/ContextMenu';
 import InputModal from './components/InputModal';
 import CommentModal from './components/CommentModal';
 import ConnectionModal from './components/ConnectionModal';
+import ConnectionsTransferModal from './components/ConnectionsTransferModal';
 import AboutModal from './components/AboutModal';
 import SettingsModal from './components/SettingsModal';
 import ChartConfigModal from './components/ChartConfigModal';
@@ -197,7 +198,7 @@ function App() {
     };
 
     const isAnyModalOpen = Boolean(
-        modals.modal || modals.connectionModal || modals.aboutModal || modals.settingsModal || commentModalQuery || chartConfigModal
+        modals.modal || modals.connectionModal || connections.transfer || modals.aboutModal || modals.settingsModal || commentModalQuery || chartConfigModal
     );
 
     // Keyboard shortcuts (Cmd on macOS, Ctrl elsewhere)
@@ -517,6 +518,18 @@ function App() {
                             setEditingConnection(null);
                         }}
                         onTest={connections.handleTestConnection}
+                    />
+                )}
+
+                {connections.transfer && (
+                    <ConnectionsTransferModal
+                        mode={connections.transfer.mode}
+                        connectionCount={connections.transfer.mode === 'import'
+                            ? connections.transfer.file.connections.length
+                            : connections.connections.length}
+                        onExport={connections.exportConnections}
+                        onImport={connections.importConnections}
+                        onCancel={connections.cancelTransfer}
                     />
                 )}
 

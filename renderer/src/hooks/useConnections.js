@@ -136,29 +136,73 @@ export function useConnections() {
         }
     };
 
-    const handleSaveConnectionsToFile = async () => {
-        const jsonString = JSON.stringify(connections, null, 2);
-        try {
-            if ('showSaveFilePicker' in window) {
-                const handle = await window.showSaveFilePicker({
+    // --- Connections file (Save / Load connections) ---------------------------------------
+    // v2 format: { format, version, connections (no passwords), secrets: null | encrypted box }.
+    // Older files are a plain array that may contain plaintext passwords.
+    const FILE_FORMAT = 'lsdb-connections';
+    const [transfer, setTransfer] = useState(null); // null | { mode: 'export' } | { mode: 'import', file }
+
+    const handleSaveConnectionsToFile = () => setTransfer({ mode: 'export' });
+    const cancelTransfer = () => setTransfer(null);
+
+    const exportConnections = async (exportPassword) => {
+        // Ask for the destination first, while the click still counts as a user gesture.
+        let handle = null;
+        if ('showSaveFilePicker' in window) {
+            try {
+                handle = await window.showSaveFilePicker({
                     suggestedName: 'connections.json',
                     types: [{ description: 'JSON Files', accept: { 'application/json': ['.json'] } }],
                 });
-                const writable = await handle.createWritable();
-                await writable.write(jsonString);
-                await writable.close();
-            } else {
-                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(jsonString);
-                const a = document.createElement('a');
-                a.href = dataStr;
-                a.download = "connections.json";
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
+            } catch (err) {
+                if (err.name === 'AbortError') return setTransfer(null);
+                throw err;
             }
-        } catch (err) {
-            if (err.name !== 'AbortError') alert('Failed to save connections');
         }
+        const secrets = exportPassword
+            ? await vaultApi.exportSecrets(connections.map(c => c.id), exportPassword)
+            : null;
+        const fileContent = {
+            format: FILE_FORMAT,
+            version: 2,
+            connections: connections.map(stripSecrets),
+            secrets: secrets ? { kdf: secrets.kdf, data: secrets.data } : null,
+        };
+        const jsonString = JSON.stringify(fileContent, null, 2);
+        if (handle) {
+            const writable = await handle.createWritable();
+            await writable.write(jsonString);
+            await writable.close();
+        } else {
+            const a = document.createElement('a');
+            a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(jsonString);
+            a.download = 'connections.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+        setTransfer(null);
+    };
+
+    const applyLoadedConnections = async (list) => {
+        if (!Array.isArray(list) || list.some(c => !c || typeof c.id !== 'string')) throw new Error('Invalid connections file.');
+        // Older exports may contain plaintext passwords: move them into the vault.
+        const loadedConnections = await moveSecretsToVault(list);
+        await vaultApi.pruneSecrets(loadedConnections.map(c => c.id));
+        setConnections(loadedConnections);
+        localStorage.setItem('qm_connections', JSON.stringify(loadedConnections));
+        if (loadedConnections.length > 0) {
+            await selectConnection(loadedConnections[0].id, loadedConnections);
+        }
+    };
+
+    // exportPassword: string to decrypt the passwords, null to load the connections without them.
+    const importConnections = async (exportPassword) => {
+        const { file } = transfer;
+        const list = file.connections.map(stripSecrets);
+        if (exportPassword !== null) await vaultApi.importSecrets(file.secrets, exportPassword);
+        setTransfer(null);
+        await applyLoadedConnections(list);
     };
 
     const handleLoadConnectionsFromFile = () => {
@@ -167,20 +211,17 @@ export function useConnections() {
         input.accept = 'application/json';
         input.onchange = (e) => {
             const file = e.target.files[0];
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = async (event) => {
                 try {
                     const json = JSON.parse(event.target.result);
-                    if (!Array.isArray(json)) throw new Error('Invalid connections file');
-                    // Older exports may contain plaintext passwords: move them into the vault.
-                    const loadedConnections = await moveSecretsToVault(json);
-                    setConnections(loadedConnections);
-                    localStorage.setItem('qm_connections', JSON.stringify(loadedConnections));
-                    if (loadedConnections.length > 0) {
-                        await selectConnection(loadedConnections[0].id, loadedConnections);
-                    }
+                    if (Array.isArray(json)) return await applyLoadedConnections(json);
+                    if (json?.format !== FILE_FORMAT || !Array.isArray(json.connections)) throw new Error('Invalid connections file.');
+                    if (json.secrets) return setTransfer({ mode: 'import', file: json });
+                    await applyLoadedConnections(json.connections.map(stripSecrets));
                 } catch (err) {
-                    alert("Failed to load connections: Invalid JSON");
+                    alert(`Failed to load connections: ${err.message}`);
                 }
             };
             reader.readAsText(file);
@@ -203,5 +244,9 @@ export function useConnections() {
         handleDeleteConnection,
         handleSaveConnectionsToFile,
         handleLoadConnectionsFromFile,
+        transfer,
+        cancelTransfer,
+        exportConnections,
+        importConnections,
     };
 }
