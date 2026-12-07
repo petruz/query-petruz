@@ -11,5 +11,10 @@ export default defineConfig({
     plugins: [react()],
     root: rendererRoot,
     css: { postcss: resolve(rendererRoot, 'postcss.config.js') },
-    build: { outDir: resolve(projectRoot, 'dist/renderer'), emptyOutDir: true },
+    build: {
+        outDir: resolve(projectRoot, 'dist/renderer'),
+        emptyOutDir: true,
+        // The only chunk above the default 500 kB is exceljs, which is loaded on demand for Excel export.
+        chunkSizeWarningLimit: 1000,
+    },
 })

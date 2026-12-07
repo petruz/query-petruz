@@ -1,8 +1,6 @@
 import React, { useState, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Workbook } from 'exceljs-community';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+// Export libraries (exceljs, jspdf + autotable) are loaded on demand to keep the startup bundle small.
 
 const sanitizeFilename = (name, fallback = 'query-results') => {
     if (!name || typeof name !== 'string') return fallback;
@@ -143,6 +141,7 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
         const baseName = sanitizeFilename(customName || queryName);
 
         // Create workbook and worksheet
+        const { Workbook } = await import('exceljs-community');
         const wb = new Workbook();
         const ws = wb.addWorksheet('Query Results');
 
@@ -200,6 +199,7 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
         const baseName = sanitizeFilename(customName || queryName);
 
         try {
+            const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
             const doc = new jsPDF({
                 orientation: results.columns.length > 5 ? 'landscape' : 'portrait'
             });

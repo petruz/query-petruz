@@ -14,17 +14,24 @@ import java.util.ServiceLoader
 object ExternalJdbcDrivers {
     private val registeredDrivers = mutableSetOf<String>()
     private var classLoader: URLClassLoader? = null
+    private var loadedJars: Set<Path> = emptySet()
 
+    // All JARs share one class loader so drivers split over several JARs (e.g. ojdbc + orai18n) work.
+    // It is rebuilt only when the set of JARs changes; a replaced loader is not closed because open
+    // connections may still use its classes.
+    @Synchronized
     fun load(directory: Path = driverDirectory()) {
         if (!Files.isDirectory(directory)) return
-        val urls = Files.list(directory).use { paths ->
+        val jars = Files.list(directory).use { paths ->
             paths.filter { it.fileName.toString().endsWith(".jar", ignoreCase = true) }
-                .map { it.toUri().toURL() }
+                .map { it.toAbsolutePath().normalize() }
                 .toList()
-        }
-        if (urls.isEmpty()) return
-        classLoader = URLClassLoader(urls.toTypedArray(), ExternalJdbcDrivers::class.java.classLoader)
-        ServiceLoader.load(Driver::class.java, classLoader).forEach(::register)
+        }.sorted()
+        if (jars.isEmpty() || jars.toSet() == loadedJars) return
+        val loader = URLClassLoader(jars.map { it.toUri().toURL() }.toTypedArray(), ExternalJdbcDrivers::class.java.classLoader)
+        classLoader = loader
+        loadedJars = jars.toSet()
+        ServiceLoader.load(Driver::class.java, loader).forEach(::register)
     }
 
     private fun driverDirectory(): Path = System.getenv("QUERY_PETRUZ_DRIVERS_DIR")
@@ -32,6 +39,7 @@ object ExternalJdbcDrivers {
         ?.let(Path::of)
         ?: Path.of("drivers")
 
+    @Synchronized
     fun loadDriver(className: String) {
         if (className.isBlank()) return
         runCatching { Class.forName(className) }.getOrElse {

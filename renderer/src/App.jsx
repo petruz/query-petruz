@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import QueryEditor from './components/QueryEditor';
 import ResultsTable from './components/ResultsTable';
@@ -12,7 +12,6 @@ import ConnectionsTransferModal from './components/ConnectionsTransferModal';
 import AboutModal from './components/AboutModal';
 import SettingsModal from './components/SettingsModal';
 import ChartConfigModal from './components/ChartConfigModal';
-import ChartView from './components/ChartView';
 import CommandPalette from './components/CommandPalette';
 import Splitter from './components/Splitter';
 import QueryHeader from './components/QueryHeader';
@@ -30,6 +29,9 @@ import { useQueryExecution } from './hooks/useQueryExecution';
 import { useQueryTree } from './hooks/useQueryTree';
 import { useHotkeys, MOD_LABEL } from './hooks/useHotkeys';
 import { queryPetruzApi, desktopShell } from './services/queryPetruzApi';
+
+// Chart.js is only needed in chart view: load it on demand.
+const ChartView = lazy(() => import('./components/ChartView'));
 
 function App() {
     // Theme
@@ -83,6 +85,8 @@ function App() {
         if (queryTree.selectedQuery) {
             queryExecution.updateSqlFromQuery(queryTree.selectedQuery);
         }
+        // Only when the selected query changes: queryExecution is a new object on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [queryTree.selectedQuery]);
 
     // Handle query save
@@ -401,10 +405,12 @@ function App() {
                                 {queryExecution.viewMode === 'chart' ? (
                                     <div className="h-full w-full bg-grid-bg">
                                         <div ref={queryExecution.chartViewRef} className="h-full w-full">
-                                            <ChartView
-                                                results={queryExecution.results}
-                                                chartConfig={queryTree.selectedQuery?.chartConfig}
-                                            />
+                                            <Suspense fallback={null}>
+                                                <ChartView
+                                                    results={queryExecution.results}
+                                                    chartConfig={queryTree.selectedQuery?.chartConfig}
+                                                />
+                                            </Suspense>
                                         </div>
                                     </div>
                                 ) : (

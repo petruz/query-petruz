@@ -287,6 +287,8 @@ const ConnectionModal = ({ onSave, onCancel, onTest, initialData }) => {
                 }));
             }
         }
+        // Deliberately not re-run on every dbType change: it only picks a default once drivers load.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loadingDrivers, availableDrivers, initialData]);
 
     return (

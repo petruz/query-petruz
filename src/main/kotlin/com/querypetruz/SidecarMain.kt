@@ -31,7 +31,7 @@ fun main() {
     session.close()
 }
 
-private fun handleRequest(session: JdbcSession, request: JsonObject): JsonObject {
+internal fun handleRequest(session: JdbcSession, request: JsonObject): JsonObject {
     val id = request["id"]?.jsonPrimitive?.content?.toLongOrNull() ?: -1
     return runCatching {
         val params = request["params"]?.jsonObject ?: buildJsonObject { }
