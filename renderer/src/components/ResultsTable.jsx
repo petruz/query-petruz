@@ -20,6 +20,17 @@ const compareValues = (a, b, type) => {
     return textCollator.compare(String(a), String(b));
 };
 
+// CSV cell: neutralises spreadsheet formula injection (text starting with = + - @ tab or CR is
+// prefixed with an apostrophe; plain numbers such as -5 or +1.2e3 are left untouched) and quotes
+// values containing separators, quotes or line breaks.
+const NUMBER_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+const csvCell = (value) => {
+    if (value === null || value === undefined) return '';
+    let text = String(value);
+    if (/^[=+\-@\t\r]/.test(text) && !NUMBER_PATTERN.test(text)) text = `'${text}`;
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
 const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName = '', onVisibleCountChange }, ref) => {
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [currentPage, setCurrentPage] = useState(1);
@@ -88,19 +99,8 @@ const ResultsTable = forwardRef(({ results, loading, filterText = '', queryName 
         const baseName = sanitizeFilename(customName || queryName);
 
         // Create CSV content
-        const headers = results.columns.join(',');
-        const rows = sortedRows.map(row => {
-            return results.columns.map((_, i) => {
-                const value = row[i];
-                if (value === null || value === undefined) return '';
-                // Escape quotes and wrap in quotes if contains comma, quote, or newline
-                const stringValue = String(value);
-                if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-                    return `"${stringValue.replace(/"/g, '""')}"`;
-                }
-                return stringValue;
-            }).join(',');
-        }).join('\n');
+        const headers = results.columns.map(csvCell).join(',');
+        const rows = sortedRows.map(row => results.columns.map((_, i) => csvCell(row[i])).join(',')).join('\n');
 
         const csvContent = `${headers}\n${rows}`;
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
