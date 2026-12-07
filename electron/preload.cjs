@@ -23,5 +23,7 @@ contextBridge.exposeInMainWorld('queryPetruz', {
         exportSecrets: (ids, password) => ipcRenderer.invoke('query-petruz:vault', 'exportSecrets', ids, password),
         importSecrets: (box, password) => ipcRenderer.invoke('query-petruz:vault', 'importSecrets', box, password),
         pruneSecrets: (ids) => ipcRenderer.invoke('query-petruz:vault', 'pruneSecrets', ids),
+        changeMaster: (current, next) => ipcRenderer.invoke('query-petruz:vault', 'changeMaster', current, next),
+        setRemembered: (remember) => ipcRenderer.invoke('query-petruz:vault', 'setRemembered', remember),
     },
 });

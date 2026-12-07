@@ -150,6 +150,30 @@ function createVault(userDataDir) {
             return this.status();
         },
 
+        async changeMaster(current, next) {
+            requireUnlocked();
+            const document = JSON.parse(fs.readFileSync(vaultFile, 'utf8'));
+            const check = await deriveKey(String(current ?? ''), Buffer.from(document.kdf.salt, 'base64'), document.kdf);
+            if (!crypto.timingSafeEqual(check, key)) throw new Error('The current master password is wrong.');
+            checkMaster(next);
+            const salt = crypto.randomBytes(16);
+            const newKey = await deriveKey(next, salt);
+            const wasRemembered = fs.existsSync(rememberFile);
+            key = newKey;
+            kdfParams = { salt: salt.toString('base64'), N: KDF.N, r: KDF.r, p: KDF.p, keyLength: KDF.keyLength };
+            persist();
+            await setRemember(wasRemembered); // re-encrypts the remembered key, or keeps it absent
+            return this.status();
+        },
+
+        // Turns "remember on this computer" on or off while the vault is unlocked.
+        async setRemembered(remember) {
+            requireUnlocked();
+            if (remember && !(await canRemember())) throw new Error('This system has no secure key storage available.');
+            await setRemember(Boolean(remember));
+            return this.status();
+        },
+
         // Forgotten master password: drop every stored secret (connections themselves are kept).
         reset() {
             fs.rmSync(vaultFile, { force: true });

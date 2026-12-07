@@ -28,6 +28,8 @@ export const vaultApi = {
     exportSecrets: call('exportSecrets'),
     importSecrets: call('importSecrets'),
     pruneSecrets: call('pruneSecrets'),
+    changeMaster: call('changeMaster'),
+    setRemembered: call('setRemembered'),
 };
 
 export const stripSecrets = (connection) => {

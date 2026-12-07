@@ -313,6 +313,8 @@ app.whenReady().then(() => {
         exportSecrets: (ids, password) => vault.exportSecrets(ids, password),
         importSecrets: (box, password) => vault.importSecrets(box, password),
         pruneSecrets: (ids) => vault.pruneSecrets(ids),
+        changeMaster: (current, next) => vault.changeMaster(current, next),
+        setRemembered: (remember) => vault.setRemembered(remember),
     };
     ipcMain.handle('query-petruz:vault', (event, action, ...args) => {
         if (!isTrustedSender(event)) throw new Error('Untrusted sender.');
