@@ -4,15 +4,16 @@ l.s.d.b is a single-user desktop client for DBA database troubleshooting. It use
 
 ## Capabilities
 
-- Executes arbitrary SQL on the currently connected database.
-- Shows results and exports them to CSV.
+- Executes arbitrary SQL on the currently connected database (PostgreSQL, Oracle, MySQL and any database with a JDBC driver).
 - Uses a maximum of 10,000 returned rows and a 60-second JDBC statement timeout by default.
-- Provides a multi-level query tree with folders and saved SQL queries.
-- Imports and exports query trees as JSON.
-- Imports and exports JDBC/SSH connection profiles as JSON.
+- Results grid with real `NULL` values, type-aware sorting, text filter, and columns that can be moved and resized (the layout resets when another query is selected).
+- Exports results to CSV (protected from spreadsheet formula injection), Excel, and PDF.
+- Several named charts per query, picked from the **Chart** menu at the top right of the results; one can open by default when the query is selected. Chart types: line, area, stacked area, bar, pie, doughnut, polar area, and gauge. Charts export to PNG and PDF (a gauge chart exports every gauge).
+- Provides a multi-level query tree with folders, saved SQL queries, comments, and charts; imports and exports it as JSON.
+- Connection passwords are encrypted in a vault protected by a master password.
+- Imports and exports JDBC/SSH connection profiles as JSON; passwords are included only on request, encrypted with an export password.
 - Supports SSH local port forwarding with required `known_hosts` verification.
-- Stores connection profiles and their passwords locally and includes them in a connection-profile export.
-- Protects CSV exports from spreadsheet formula injection.
+- Dark and light themes with five accent colours, a command palette (Cmd/Ctrl+K), and keyboard shortcuts.
 
 ## Requirements
 
@@ -29,7 +30,7 @@ For normal development and packaging, use the npm commands below. You do not nee
 ## Run
 
 ```bash
-cd /home/luca.petruzziello/git-repo/external/query-petruz
+cd query-petruz
 npm install
 npm run dev
 ```
@@ -82,19 +83,21 @@ The packaging workflow is defined in `.github/workflows/package.yml`. It builds 
 
 ## Basic use
 
-1. Enter a profile name, JDBC URL, user, and password.
-2. Select **Connect**. This replaces and closes the previous session, if present.
-3. Write SQL in the editor and select **Run**.
-4. Select **Save query** to place the current SQL in the local tree.
-5. Enter a path and use **Export** / **Import queries** for `queries.json`.
-6. Use **Export profile** / **Import profile** for a connection profile. Passwords are included in the exported JSON, so protect those files.
-7. Select **Export CSV** after a successful result set.
+1. At start-up, enter the master password that unlocks the saved connection passwords. **Settings > Security** can remember it on this computer (stored with the operating-system keychain through Electron `safeStorage`) or change it.
+2. Create a connection with **Connection > New Connection…** and select it in the sidebar. Connecting replaces and closes the previous session, if present.
+3. Write SQL in the editor and execute it (**Execute**, or Cmd/Ctrl+Enter).
+4. Save the SQL in the query tree (Cmd/Ctrl+S). Right-click a tree node to rename it, delete it, edit its comment, or create a chart.
+5. Use the **Grid / Chart** control above the results to switch view; the **Chart** menu lists the query's charts and offers **New chart…** and **Edit / delete**.
+6. Export results or the current chart from the buttons in the results footer.
+7. Use **File > Open Library… / Save Library…** for the query tree and **Connection > Load Connections… / Save Connections…** for connection profiles.
+
+Keyboard shortcuts (Cmd on macOS, Ctrl elsewhere): Enter execute, S save query, K command palette, F filter results, B toggle sidebar, `,` settings (macOS).
 
 ## JSON formats
 
-`queries.json` stores `version`, `nodes`, folders, query names and SQL text. A folder contains its nested `children`.
+The query library stores `version` and `nodes`: folders (with nested `children`) and queries with their name, SQL, comment and `charts`. Each chart is `{ id, name, type, xColumn, yColumns, showTitle, defaultToChart, gaugeMax }`. Older libraries with a single `chartConfig` are still read and are converted the first time a chart of that query is saved.
 
-Connection profiles are stored in the local application data and exported as JSON, including the database and SSH passwords. Protect these files with operating-system account permissions and never share or commit them to source control.
+Connection profiles are stored in the local application data with their passwords encrypted in the vault. An exported profile file contains passwords only if you choose so at export time, and then they are encrypted with the export password you enter; it is asked again on import.
 
 ## SSH profiles
 
@@ -120,8 +123,10 @@ Before using the profile, add the bastion host key using a trusted process, for 
 
 ## Security model
 
-This tool assumes the active user is a DBA and intentionally permits destructive SQL. Its security boundary is the desktop user session: no other local process can call a web API because no web API exists. Electron uses a context-isolated preload bridge, and only the explicit connection and execution IPC methods are available to React. Protect the operating-system account, screen lock, source checkout, generated exports, and database credentials accordingly.
+This tool assumes the active user is a DBA and intentionally permits destructive SQL. Its security boundary is the desktop user session: no other local process can call a web API because no web API exists. Electron uses a context-isolated preload bridge, restricts navigation and new windows, and only the explicit connection and execution IPC methods are available to React. Saved passwords are never sent back to the renderer: the connection form shows them as saved and can only replace them. Protect the operating-system account, screen lock, source checkout, generated exports, and database credentials accordingly.
+
+Note: the Oracle logo is used in the connection UI for personal use only; Oracle requires written authorization for its logo if the application is distributed.
 
 ## Current scope
 
-The initial Electron UI retains the l.s.d.b navigation tree, query editor, result views, charting, and exports. The next engineering increments should add a packaged JDBC driver catalog, query cancellation, optional encrypted credential storage, a schema browser, and signed release builds.
+The Electron UI provides the navigation tree, query editor, results grid, charts, and exports described above. Possible next increments: query cancellation, a schema browser, SSH private-key selection in the connection form, a reworked MySQL connection form, a packaged JDBC driver catalog, and signed release builds.
