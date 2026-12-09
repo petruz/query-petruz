@@ -158,9 +158,9 @@ const GaugeGrid = ({ results, chartConfig, colors }) => {
     const max = Number(chartConfig.gaugeMax) > 0 ? Number(chartConfig.gaugeMax) : 100;
     const rows = results.rows.slice(0, MAX_GAUGES);
     return (
-        <div className="w-full h-full overflow-auto p-4 flex flex-col gap-4">
+        <div data-export-root className="w-full h-full overflow-auto p-4 flex flex-col gap-4">
             {chartConfig.showTitle !== false && chartConfig.name && (
-                <h3 className="text-center text-[15px] font-semibold text-fg">{chartConfig.name}</h3>
+                <h3 data-export-text className="text-center text-[15px] font-semibold text-fg">{chartConfig.name}</h3>
             )}
             <div className="grid gap-6 content-start" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
                 {rows.map((row, i) => {
@@ -191,10 +191,10 @@ const GaugeGrid = ({ results, chartConfig, colors }) => {
                                     plugins={[gaugeCenter]}
                                 />
                             </div>
-                            <div className="mt-1 text-xs text-fg-muted text-center truncate max-w-full" title={label ?? ''}>
+                            <div data-export-text className="mt-1 text-xs text-fg-muted text-center truncate max-w-full" title={label ?? ''}>
                                 {label === null || label === undefined ? '' : String(label)}
                             </div>
-                            <div className="text-[11px] text-fg-faint tabular-nums">
+                            <div data-export-text className="text-[11px] text-fg-faint tabular-nums">
                                 {value === null ? 'NULL' : `${formatValue(value)} / ${formatValue(max)}`}
                             </div>
                         </div>
@@ -202,7 +202,7 @@ const GaugeGrid = ({ results, chartConfig, colors }) => {
                 })}
             </div>
             {results.rows.length > MAX_GAUGES && (
-                <p className="text-xs text-fg-faint text-center">Showing the first {MAX_GAUGES} of {results.rows.length} rows.</p>
+                <p data-export-text className="text-xs text-fg-faint text-center">Showing the first {MAX_GAUGES} of {results.rows.length} rows.</p>
             )}
         </div>
     );

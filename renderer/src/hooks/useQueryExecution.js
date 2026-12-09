@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { extractSqlComments } from '../utils/commentExtractor';
 import { queryPetruzApi } from '../services/queryPetruzApi';
 import { getDefaultChart } from '../utils/charts';
+import { snapshotChart } from '../utils/chartSnapshot';
 
 /**
  * Custom hook to manage SQL query execution and results
@@ -79,10 +80,8 @@ export function useQueryExecution(_selectedQuery, onConnectionError) {
     };
 
     const handleExportChartImage = async (queryName = 'chart') => {
-        if (!chartViewRef.current) return;
-
-        // Find the canvas element inside the chart container
-        const canvas = chartViewRef.current.querySelector('canvas');
+        // One canvas, or all the gauges of a gauge chart composed into one
+        const canvas = snapshotChart(chartViewRef.current);
         if (!canvas) return;
 
         const baseName = sanitizeChartFilename(queryName);
@@ -96,9 +95,7 @@ export function useQueryExecution(_selectedQuery, onConnectionError) {
     };
 
     const handleExportChartPDF = async (queryName = 'chart') => {
-        if (!chartViewRef.current) return;
-
-        const canvas = chartViewRef.current.querySelector('canvas');
+        const canvas = snapshotChart(chartViewRef.current);
         if (!canvas) return;
 
         const baseName = sanitizeChartFilename(queryName);
@@ -106,11 +103,13 @@ export function useQueryExecution(_selectedQuery, onConnectionError) {
         const { jsPDF } = await import('jspdf'); // loaded on demand
         const pdf = new jsPDF('landscape');
 
-        const imgProps = pdf.getImageProperties(imgData);
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        // Fit the image in the page (a tall gauge grid would otherwise run off the bottom), centred
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const scale = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+        const w = canvas.width * scale;
+        const h = canvas.height * scale;
+        pdf.addImage(imgData, 'PNG', (pageWidth - w) / 2, (pageHeight - h) / 2, w, h);
         pdf.save(`${baseName}.pdf`);
     };
 
